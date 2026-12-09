@@ -11,7 +11,8 @@ return new class extends Migration
         Schema::create('pengaduans', function (Blueprint $table) {
             $table->id();
             $table->foreignId('desa_id')->constrained('desas')->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            // Arsip pengaduan tidak ikut terhapus bila akun pelapor dihapus.
+            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('judul');
             $table->string('kategori')->default('umum');
             $table->text('isi');

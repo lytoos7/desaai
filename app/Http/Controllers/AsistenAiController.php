@@ -31,13 +31,25 @@ class AsistenAiController extends Controller
     {
         $hasil = $this->asisten->drafSurat($request->validated(), $request->user()->desa);
 
-        return ApiResponse::success($hasil, $hasil['demo'] ? 'Draf dibuat dalam Mode Demo.' : 'Draf surat berhasil dibuat.');
+        $pesan = match (true) {
+            $hasil['demo'] => 'Draf dibuat dalam Mode Demo.',
+            $hasil['fallback'] => 'Provider AI tidak terjangkau; draf dibuat dalam Mode Fallback.',
+            default => 'Draf surat berhasil dibuat.',
+        };
+
+        return ApiResponse::success($hasil, $pesan);
     }
 
     public function tanya(AsistenTanyaRequest $request): JsonResponse
     {
         $hasil = $this->asisten->jawabInfo($request->validated('pertanyaan'), $request->user()->desa);
 
-        return ApiResponse::success($hasil, $hasil['demo'] ? 'Jawaban dibuat dalam Mode Demo.' : 'Jawaban berhasil dibuat.');
+        $pesan = match (true) {
+            $hasil['demo'] => 'Jawaban dibuat dalam Mode Demo.',
+            $hasil['fallback'] => 'Provider AI tidak terjangkau; jawaban dibuat dalam Mode Fallback.',
+            default => 'Jawaban berhasil dibuat.',
+        };
+
+        return ApiResponse::success($hasil, $pesan);
     }
 }

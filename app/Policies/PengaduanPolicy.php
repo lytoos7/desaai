@@ -14,7 +14,11 @@ class PengaduanPolicy
 
     public function view(User $user, Pengaduan $pengaduan): bool
     {
-        return $user->isStafDesa() || $pengaduan->user_id === $user->id;
+        if ($user->isStafDesa()) {
+            return $user->desa_id === $pengaduan->desa_id;
+        }
+
+        return $pengaduan->user_id === $user->id;
     }
 
     public function create(User $user): bool

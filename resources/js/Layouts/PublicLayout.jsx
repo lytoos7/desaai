@@ -10,7 +10,11 @@ export default function PublicLayout({ desa, children }) {
             <header className="bg-white shadow-sm">
                 <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
                     <Link href={route('home')} className="flex items-center gap-3">
-                        <ApplicationLogo className="h-10 w-auto fill-current text-emerald-700" />
+                        {desa?.logo ? (
+                            <img src={desa.logo} alt={`Logo Desa ${namaDesa}`} className="h-10 w-auto" />
+                        ) : (
+                            <ApplicationLogo className="h-10 w-auto fill-current text-emerald-700" />
+                        )}
                         <div>
                             <div className="text-lg font-bold leading-tight text-gray-900">
                                 Desa {namaDesa}
@@ -71,6 +75,16 @@ export default function PublicLayout({ desa, children }) {
                     {desa && (
                         <p>
                             {desa.telepon} {desa.email ? `• ${desa.email}` : ''}
+                            {desa.website ? (
+                                <>
+                                    {' • '}
+                                    <a href={desa.website} className="text-emerald-700 hover:underline" target="_blank" rel="noreferrer">
+                                        {desa.website}
+                                    </a>
+                                </>
+                            ) : (
+                                ''
+                            )}
                         </p>
                     )}
                     <p className="mt-2 text-xs">Diberdayakan oleh DesaAI — aplikasi layanan desa digital.</p>

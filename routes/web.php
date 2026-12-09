@@ -46,6 +46,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
 
     // Layanan surat
     Route::get('/surat', [SuratController::class, 'index'])->name('surat.index');
+    Route::get('/surat/cari-warga', [SuratController::class, 'cariWarga'])->name('surat.cari-warga');
     Route::get('/surat/buat', [SuratController::class, 'create'])->name('surat.create');
     Route::post('/surat', [SuratController::class, 'store'])->name('surat.store');
     Route::get('/surat/{surat}', [SuratController::class, 'show'])->name('surat.show');

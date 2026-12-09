@@ -2,7 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import WargaForm from './Form';
 import { Head, useForm } from '@inertiajs/react';
 
-export default function Create() {
+export default function Create({ akunTersedia }) {
     const { data, setData, post, processing, errors } = useForm({
         nama: '',
         nik: '',
@@ -18,6 +18,7 @@ export default function Create() {
         status_perkawinan: '',
         pekerjaan: '',
         status: 'aktif',
+        user_id: '',
     });
 
     return (
@@ -30,6 +31,7 @@ export default function Create() {
                         setData={setData}
                         errors={errors}
                         processing={processing}
+                        akunTersedia={akunTersedia}
                         submit={(e) => {
                             e.preventDefault();
                             post(route('warga.store'));

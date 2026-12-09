@@ -8,8 +8,10 @@ use App\Http\Requests\StoreSuratRequest;
 use App\Http\Requests\UpdateStatusSuratRequest;
 use App\Models\Surat;
 use App\Models\Warga;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,7 +26,12 @@ class SuratController extends Controller
             ->with('warga:id,nama')
             ->when($user->isStafDesa(),
                 fn ($query) => $query->where('desa_id', $user->desa_id),
-                fn ($query) => $query->where('user_id', $user->id))
+                // Warga melihat surat yang ia ajukan sendiri DAN surat atas
+                // data kependudukannya (termasuk yang dibuatkan staf).
+                fn ($query) => $query->where(function ($q) use ($user) {
+                    $q->where('user_id', $user->id)
+                        ->orWhereHas('warga', fn ($w) => $w->where('user_id', $user->id));
+                }))
             ->when($request->string('status')->toString(),
                 fn ($query, $status) => $query->where('status', $status))
             ->latest()
@@ -46,11 +53,42 @@ class SuratController extends Controller
             'jenisSurat' => JenisSurat::options(),
             'adalahStaf' => $user->isStafDesa(),
             'wargaSaya' => $user->warga?->only(['id', 'nama', 'nik', 'alamat']),
-            'daftarWarga' => $user->isStafDesa()
-                ? Warga::query()->where('desa_id', $user->desa_id)->where('status', Warga::STATUS_AKTIF)
-                    ->orderBy('nama')->get(['id', 'nama', 'nik'])
-                : [],
+            // Daftar warga TIDAK dimuat di muka (daftar penuh + NIK utuh
+            // membebani halaman dan mengekspos data). Staf mencari warga
+            // lewat endpoint cariWarga() yang mengembalikan NIK tersamar.
+            'daftarWarga' => [],
         ]);
+    }
+
+    /**
+     * Pencarian warga untuk formulir pengajuan oleh staf: maksimal 10
+     * hasil, NIK selalu tersamar.
+     */
+    public function cariWarga(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->isStafDesa(), 403);
+
+        $kata = trim($request->string('q')->toString());
+
+        $hasil = Warga::query()
+            ->where('desa_id', $request->user()->desa_id)
+            ->where('status', Warga::STATUS_AKTIF)
+            ->when($kata !== '', function ($query) use ($kata) {
+                $query->where(function ($q) use ($kata) {
+                    $q->where('nama', 'like', "%{$kata}%")
+                        ->orWhere('nik', 'like', "%{$kata}%");
+                });
+            })
+            ->orderBy('nama')
+            ->limit(10)
+            ->get(['id', 'nama', 'nik'])
+            ->map(fn (Warga $warga) => [
+                'id' => $warga->id,
+                'nama' => $warga->nama,
+                'nik_samar' => $this->samarNik($warga->nik),
+            ]);
+
+        return response()->json(['data' => $hasil]);
     }
 
     public function store(StoreSuratRequest $request): RedirectResponse
@@ -68,6 +106,8 @@ class SuratController extends Controller
         $surat = Surat::create([
             'desa_id' => $user->desa_id ?? $warga->desa_id,
             'warga_id' => $warga->id,
+            // user_id mencatat akun pengaju (bisa staf yang membantu);
+            // kepemilikan layanan mengikuti warga_id → warga.user_id.
             'user_id' => $user->id,
             'jenis' => $request->validated('jenis'),
             'keperluan' => $request->validated('keperluan'),
@@ -92,18 +132,22 @@ class SuratController extends Controller
     {
         $status = StatusSurat::from($request->validated('status'));
 
-        $data = [
-            'status' => $status,
-            'catatan_operator' => $request->validated('catatan_operator'),
-            'diproses_oleh' => $request->user()->id,
-        ];
+        DB::transaction(function () use ($request, $surat, $status) {
+            $surat->lockForUpdate()->first();
 
-        if ($status === StatusSurat::SELESAI) {
-            $data['tanggal_selesai'] = now();
-            $data['nomor_surat'] = $surat->nomor_surat ?? $this->buatNomorSurat($surat);
-        }
+            $data = [
+                'status' => $status,
+                'catatan_operator' => $request->validated('catatan_operator'),
+                'diproses_oleh' => $request->user()->id,
+            ];
 
-        $surat->update($data);
+            if ($status === StatusSurat::SELESAI) {
+                $data['tanggal_selesai'] = $surat->tanggal_selesai ?? now();
+                $data['nomor_surat'] = $surat->nomor_surat ?? $this->buatNomorSurat($surat);
+            }
+
+            $surat->update($data);
+        });
 
         return back()->with('success', 'Status surat berhasil diperbarui.');
     }
@@ -118,12 +162,38 @@ class SuratController extends Controller
         ]);
     }
 
-    /** Nomor surat sederhana: 470/<id>/<kode jenis>/<bulan romawi>/<tahun>. */
+    /**
+     * Nomor surat: 470/<urut 3 digit>/<kode jenis>/<bulan romawi>/<tahun>.
+     * Urutan dihitung per desa per tahun berjalan; kolom nomor_surat
+     * memiliki constraint unique sebagai pengaman terakhir.
+     */
     private function buatNomorSurat(Surat $surat): string
     {
         $romawi = [1 => 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+        $tahun = now()->year;
         $bulan = $romawi[(int) now()->format('n')] ?? 'I';
 
-        return sprintf('470/%d/%s/%s/%d', $surat->id, strtoupper($surat->jenis->value), $bulan, now()->year);
+        $urut = Surat::query()
+            ->where('desa_id', $surat->desa_id)
+            ->whereNotNull('nomor_surat')
+            ->whereYear('tanggal_selesai', $tahun)
+            ->count() + 1;
+
+        do {
+            $nomor = sprintf('470/%03d/%s/%s/%d', $urut, strtoupper($surat->jenis->value), $bulan, $tahun);
+            $urut++;
+        } while (Surat::query()->where('nomor_surat', $nomor)->exists());
+
+        return $nomor;
+    }
+
+    /** Samarkan NIK: tampilkan 4 digit pertama saja. */
+    private function samarNik(?string $nik): string
+    {
+        if (! $nik) {
+            return '-';
+        }
+
+        return substr($nik, 0, 4).str_repeat('*', max(0, strlen($nik) - 4));
     }
 }

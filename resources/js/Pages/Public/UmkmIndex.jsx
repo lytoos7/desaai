@@ -1,3 +1,4 @@
+import Pagination from '@/Components/Pagination';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { Head } from '@inertiajs/react';
 
@@ -28,6 +29,7 @@ export default function UmkmIndex({ desa, umkms }) {
                         ))}
                     </div>
                 )}
+                <Pagination paginator={umkms} />
             </section>
         </PublicLayout>
     );

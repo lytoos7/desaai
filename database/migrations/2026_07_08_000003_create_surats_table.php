@@ -12,11 +12,13 @@ return new class extends Migration
             $table->id();
             $table->foreignId('desa_id')->constrained('desas')->cascadeOnDelete();
             $table->foreignId('warga_id')->constrained('wargas')->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            // Arsip surat resmi desa TIDAK ikut terhapus bila akun pengaju
+            // dihapus: user_id menjadi null (nullOnDelete).
+            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('jenis');
             $table->string('keperluan');
             $table->text('keterangan')->nullable();
-            $table->string('nomor_surat')->nullable();
+            $table->string('nomor_surat')->nullable()->unique();
             $table->string('status')->default('diajukan');
             $table->text('catatan_operator')->nullable();
             $table->foreignId('diproses_oleh')->nullable()->constrained('users')->nullOnDelete();

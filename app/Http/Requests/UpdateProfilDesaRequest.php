@@ -25,8 +25,8 @@ class UpdateProfilDesaRequest extends FormRequest
             'alamat' => ['nullable', 'string', 'max:500'],
             'telepon' => ['nullable', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'max:255'],
-            'website' => ['nullable', 'string', 'max:255'],
-            'logo' => ['nullable', 'string', 'max:255'],
+            'website' => ['nullable', 'url:http,https', 'max:255'],
+            'logo' => ['nullable', 'url:http,https', 'max:255'],
             'nama_kepala_desa' => ['nullable', 'string', 'max:255'],
             'deskripsi' => ['nullable', 'string', 'max:5000'],
         ];

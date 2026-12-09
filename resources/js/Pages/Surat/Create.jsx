@@ -4,8 +4,102 @@ import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import axios from 'axios';
+import { useEffect, useRef, useState } from 'react';
 
-export default function Create({ jenisSurat, adalahStaf, wargaSaya, daftarWarga }) {
+// Pencarian warga sisi server untuk staf: daftar warga tidak dimuat
+// seluruhnya ke halaman; hasil pencarian berisi NIK tersamar.
+function PencariWarga({ onPilih, error }) {
+    const [kata, setKata] = useState('');
+    const [hasil, setHasil] = useState([]);
+    const [memuat, setMemuat] = useState(false);
+    const [terpilih, setTerpilih] = useState(null);
+    const timer = useRef(null);
+
+    useEffect(() => {
+        if (terpilih) {
+            return;
+        }
+        clearTimeout(timer.current);
+        timer.current = setTimeout(async () => {
+            setMemuat(true);
+            try {
+                const response = await axios.get(route('surat.cari-warga'), {
+                    params: { q: kata },
+                });
+                setHasil(response.data.data || []);
+            } catch {
+                setHasil([]);
+            } finally {
+                setMemuat(false);
+            }
+        }, 300);
+        return () => clearTimeout(timer.current);
+    }, [kata, terpilih]);
+
+    const pilih = (warga) => {
+        setTerpilih(warga);
+        onPilih(warga.id);
+    };
+
+    const ganti = () => {
+        setTerpilih(null);
+        onPilih('');
+        setKata('');
+        setHasil([]);
+    };
+
+    return (
+        <div>
+            <InputLabel htmlFor="cari_warga" value="Warga Pemohon" />
+            {terpilih ? (
+                <div className="mt-1 flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm">
+                    <span>
+                        <span className="font-medium">{terpilih.nama}</span>{' '}
+                        <span className="text-gray-500">(NIK {terpilih.nik_samar})</span>
+                    </span>
+                    <button type="button" onClick={ganti} className="font-medium text-emerald-700 hover:underline">
+                        Ganti
+                    </button>
+                </div>
+            ) : (
+                <>
+                    <TextInput
+                        id="cari_warga"
+                        value={kata}
+                        onChange={(e) => setKata(e.target.value)}
+                        className="mt-1 block w-full"
+                        placeholder="Ketik nama atau awal NIK warga…"
+                        autoComplete="off"
+                    />
+                    {memuat && <p className="mt-1 text-xs text-gray-500">Mencari…</p>}
+                    {!memuat && hasil.length > 0 && (
+                        <ul className="mt-1 divide-y rounded-md border border-gray-200 bg-white">
+                            {hasil.map((warga) => (
+                                <li key={warga.id}>
+                                    <button
+                                        type="button"
+                                        onClick={() => pilih(warga)}
+                                        className="block w-full px-3 py-2 text-left text-sm hover:bg-emerald-50"
+                                    >
+                                        <span className="font-medium">{warga.nama}</span>{' '}
+                                        <span className="text-gray-500">(NIK {warga.nik_samar})</span>
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    {!memuat && kata && hasil.length === 0 && (
+                        <p className="mt-1 text-xs text-gray-500">Tidak ada warga yang cocok.</p>
+                    )}
+                </>
+            )}
+            <InputError message={error} className="mt-2" />
+        </div>
+    );
+}
+
+export default function Create({ jenisSurat, adalahStaf, wargaSaya }) {
     const flash = usePage().props.flash;
     const { data, setData, post, processing, errors } = useForm({
         jenis: 'domisili',
@@ -36,23 +130,7 @@ export default function Create({ jenisSurat, adalahStaf, wargaSaya, daftarWarga 
                         className="space-y-4"
                     >
                         {adalahStaf ? (
-                            <div>
-                                <InputLabel htmlFor="warga_id" value="Warga Pemohon" />
-                                <select
-                                    id="warga_id"
-                                    value={data.warga_id}
-                                    onChange={(e) => setData('warga_id', e.target.value)}
-                                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
-                                >
-                                    <option value="">— Pilih warga —</option>
-                                    {daftarWarga.map((warga) => (
-                                        <option key={warga.id} value={warga.id}>
-                                            {warga.nama} ({warga.nik})
-                                        </option>
-                                    ))}
-                                </select>
-                                <InputError message={errors.warga_id} className="mt-2" />
-                            </div>
+                            <PencariWarga onPilih={(id) => setData('warga_id', id)} error={errors.warga_id} />
                         ) : (
                             wargaSaya && (
                                 <p className="text-sm text-gray-600">

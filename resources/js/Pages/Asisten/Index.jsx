@@ -27,8 +27,8 @@ export default function Index({ jenisSurat, modeDemo, wargaSaya }) {
         try {
             const response = await axios.post(route('asisten.draf'), draf);
             setHasilDraf(response.data.data);
-        } catch {
-            setHasilDraf({ teks: 'Terjadi kesalahan saat membuat draf. Silakan coba lagi.', demo: modeDemo });
+        } catch (error) {
+            setHasilDraf({ teks: pesanError(error, 'membuat draf'), demo: false, galat: true });
         } finally {
             setMemuatDraf(false);
         }
@@ -40,16 +40,34 @@ export default function Index({ jenisSurat, modeDemo, wargaSaya }) {
         try {
             const response = await axios.post(route('asisten.tanya'), { pertanyaan });
             setJawaban(response.data.data);
-        } catch {
-            setJawaban({ teks: 'Terjadi kesalahan saat menjawab. Silakan coba lagi.', demo: modeDemo });
+        } catch (error) {
+            setJawaban({ teks: pesanError(error, 'menjawab pertanyaan'), demo: false, galat: true });
         } finally {
             setMemuatJawab(false);
         }
     };
 
+    const pesanError = (error, aksi) => {
+        const status = error?.response?.status;
+        if (status === 422) {
+            const errors = error.response.data?.errors;
+            const pertama = errors ? Object.values(errors).flat()[0] : null;
+            return pertama || 'Data yang dimasukkan belum valid. Periksa kembali isian Anda.';
+        }
+        if (status === 429) {
+            return 'Terlalu banyak permintaan dalam waktu singkat. Tunggu sebentar lalu coba lagi.';
+        }
+        return `Terjadi kesalahan saat ${aksi}. Silakan coba lagi.`;
+    };
+
     const lencanaDemo = (demo) =>
         demo ? (
             <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Mode Demo</span>
+        ) : null;
+
+    const lencanaFallback = (fallback) =>
+        fallback ? (
+            <span className="ml-2 rounded bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-800">Mode Fallback</span>
         ) : null;
 
     return (
@@ -60,7 +78,13 @@ export default function Index({ jenisSurat, modeDemo, wargaSaya }) {
                     <div className="rounded-lg bg-white p-6 shadow-sm">
                         <h3 className="font-semibold text-gray-900">Asisten Draf Surat {lencanaDemo(modeDemo)}</h3>
                         <p className="mt-1 text-sm text-gray-500">
-                            Susun draf badan surat keterangan dari data terstruktur, lalu salin ke pengajuan surat.
+                            Susun draf isi surat keterangan dari data terstruktur, lalu salin ke kolom
+                            keterangan pengajuan surat.
+                        </p>
+                        <p className="mt-2 rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-800">
+                            Catatan privasi: saat AI aktif, NIK tidak dikirim mentah ke penyedia AI — NIK
+                            diganti placeholder dan diisi kembali secara lokal di server desa (sesuai UU
+                            Perlindungan Data Pribadi).
                         </p>
                         <form onSubmit={buatDraf} className="mt-4 space-y-4">
                             <div>
@@ -118,7 +142,7 @@ export default function Index({ jenisSurat, modeDemo, wargaSaya }) {
                         </form>
                         {hasilDraf && (
                             <div className="mt-4 rounded-md bg-gray-50 p-4">
-                                <p className="text-sm font-semibold text-gray-700">Hasil Draf {lencanaDemo(hasilDraf.demo)}</p>
+                                <p className="text-sm font-semibold text-gray-700">Hasil Draf {lencanaDemo(hasilDraf.demo)}{lencanaFallback(hasilDraf.fallback)}</p>
                                 <pre className="mt-2 whitespace-pre-wrap font-sans text-sm text-gray-800">{hasilDraf.teks}</pre>
                             </div>
                         )}
@@ -145,7 +169,7 @@ export default function Index({ jenisSurat, modeDemo, wargaSaya }) {
                         </form>
                         {jawaban && (
                             <div className="mt-4 rounded-md bg-gray-50 p-4">
-                                <p className="text-sm font-semibold text-gray-700">Jawaban {lencanaDemo(jawaban.demo)}</p>
+                                <p className="text-sm font-semibold text-gray-700">Jawaban {lencanaDemo(jawaban.demo)}{lencanaFallback(jawaban.fallback)}</p>
                                 <p className="mt-2 whitespace-pre-line text-sm text-gray-800">{jawaban.teks}</p>
                             </div>
                         )}

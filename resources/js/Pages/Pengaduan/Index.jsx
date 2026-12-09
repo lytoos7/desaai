@@ -1,3 +1,4 @@
+import Pagination from '@/Components/Pagination';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link } from '@inertiajs/react';
 
@@ -46,6 +47,7 @@ export default function Index({ pengaduans, adalahStaf }) {
                             </p>
                         )}
                     </div>
+                    <Pagination paginator={pengaduans} />
                 </div>
             </div>
         </AuthenticatedLayout>

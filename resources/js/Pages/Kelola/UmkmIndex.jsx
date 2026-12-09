@@ -1,3 +1,4 @@
+import Pagination from '@/Components/Pagination';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import DangerButton from '@/Components/DangerButton';
 import { Head, Link, router } from '@inertiajs/react';
@@ -65,6 +66,7 @@ export default function UmkmIndex({ umkms, adalahStaf }) {
                             </tbody>
                         </table>
                     </div>
+                    <Pagination paginator={umkms} />
                 </div>
             </div>
         </AuthenticatedLayout>

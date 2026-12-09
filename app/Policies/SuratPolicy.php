@@ -14,7 +14,15 @@ class SuratPolicy
 
     public function view(User $user, Surat $surat): bool
     {
-        return $user->isStafDesa() || $surat->user_id === $user->id;
+        // Staf hanya melihat surat di desanya sendiri.
+        if ($user->isStafDesa()) {
+            return $user->desa_id === $surat->desa_id;
+        }
+
+        // Warga: surat yang ia ajukan sendiri, atau surat atas data
+        // kependudukannya (termasuk yang dibuatkan oleh staf).
+        return $surat->user_id === $user->id
+            || ($surat->warga !== null && $surat->warga->user_id === $user->id);
     }
 
     public function create(User $user): bool

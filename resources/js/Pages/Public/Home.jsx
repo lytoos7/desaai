@@ -1,7 +1,8 @@
 import PublicLayout from '@/Layouts/PublicLayout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 
 export default function Home({ desa, beritaTerbaru, umkmUnggulan }) {
+    const user = usePage().props.auth.user;
     return (
         <PublicLayout desa={desa}>
             <Head title="Beranda" />
@@ -22,7 +23,7 @@ export default function Home({ desa, beritaTerbaru, umkmUnggulan }) {
                     )}
                     <div className="mt-6 flex gap-3">
                         <Link
-                            href={route('register')}
+                            href={user ? route('surat.create') : route('register')}
                             className="rounded-md bg-white px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50"
                         >
                             Ajukan Surat Online

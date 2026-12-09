@@ -21,9 +21,18 @@ class EnsureAccountActive
         if ($user
             && ! $user->aktif
             && ! $user->hasRole(UserRole::SUPER_ADMIN->value)
-            && ! $request->routeIs('menunggu-verifikasi', 'logout')
         ) {
-            return redirect()->route('menunggu-verifikasi');
+            // Untuk API: tolak dengan JSON 403, bukan redirect halaman web.
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akun Anda belum aktif atau telah dinonaktifkan. Silakan hubungi operator desa.',
+                ], 403);
+            }
+
+            if (! $request->routeIs('menunggu-verifikasi', 'logout')) {
+                return redirect()->route('menunggu-verifikasi');
+            }
         }
 
         return $next($request);

@@ -1,5 +1,6 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import DangerButton from '@/Components/DangerButton';
+import Pagination from '@/Components/Pagination';
 import { Head, Link, router } from '@inertiajs/react';
 
 export default function BeritaIndex({ beritas }) {
@@ -46,6 +47,7 @@ export default function BeritaIndex({ beritas }) {
                             <p className="rounded-lg bg-white p-6 text-center text-gray-500 shadow-sm">Belum ada berita.</p>
                         )}
                     </div>
+                    <Pagination paginator={beritas} />
                 </div>
             </div>
         </AuthenticatedLayout>

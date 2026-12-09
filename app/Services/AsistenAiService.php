@@ -14,59 +14,89 @@ use Illuminate\Support\Facades\Log;
  * OpenAI (OpenRouter, Gemini via endpoint kompatibel, dsb.) yang diatur
  * lewat .env (AI_API_URL, AI_API_KEY, AI_MODEL).
  *
- * Tanpa AI_API_KEY, layanan berjalan dalam MODE DEMO: jawaban dibuat dari
- * templat lokal dan selalu dilabeli jelas sebagai demo. Bila provider
- * gagal/timeout, layanan jatuh kembali ke templat lokal yang sama.
+ * Tiga mode hasil, selalu dilabeli jujur ke pengguna:
+ * - AI aktif: jawaban dari provider (demo=false, fallback=false);
+ * - MODE DEMO: AI_API_KEY belum diatur, jawaban dari templat lokal
+ *   (demo=true);
+ * - MODE FALLBACK: API key ada tetapi provider gagal/timeout, jawaban
+ *   dari templat lokal (fallback=true).
+ *
+ * Privasi (UU PDP): data pribadi sensitif — terutama NIK 16 digit — TIDAK
+ * pernah dikirim mentah ke provider eksternal. NIK diganti placeholder
+ * [NIK] di dalam prompt, lalu nilai aslinya diisi kembali secara lokal
+ * pada jawaban sebelum ditampilkan.
  */
 class AsistenAiService
 {
+    private const PLACEHOLDER_NIK = '[NIK]';
+
     public function modeDemo(): bool
     {
         return empty(config('services.ai.key'));
     }
 
     /**
-     * Susun draf badan surat keterangan dari data terstruktur.
+     * Susun draf isi/keterangan surat dari data terstruktur. Hasil draf
+     * adalah paragraf pernyataan (isi surat), TANPA pembuka "Yang bertanda
+     * tangan di bawah ini", kop, maupun tanda tangan — bagian itu dicetak
+     * oleh templat surat resmi, sehingga draf aman disalin ke kolom
+     * keterangan pengajuan tanpa kalimat ganda.
      *
      * @param  array{nama: string, nik?: ?string, alamat?: ?string, jenis: string, keperluan: string}  $data
-     * @return array{teks: string, demo: bool}
+     * @return array{teks: string, demo: bool, fallback: bool}
      */
     public function drafSurat(array $data, ?Desa $desa = null): array
     {
         $jenis = JenisSurat::tryFrom($data['jenis']) ?? JenisSurat::DOMISILI;
 
         if (! $this->modeDemo()) {
+            // Samarkan NIK sebelum data meninggalkan server.
+            $nikAsli = $data['nik'] ?? null;
+            $dataKirim = $data;
+            $dataKirim['nik'] = $nikAsli ? self::PLACEHOLDER_NIK : $data['nik'] ?? null;
+            if ($nikAsli && ! empty($dataKirim['keperluan'])) {
+                $dataKirim['keperluan'] = str_replace($nikAsli, self::PLACEHOLDER_NIK, $dataKirim['keperluan']);
+            }
+
             $prompt = sprintf(
-                "Susun badan surat resmi berbahasa Indonesia untuk %s dari Pemerintah Desa %s. ".
+                "Susun isi surat resmi berbahasa Indonesia untuk %s dari Pemerintah Desa %s. ".
                 'Data warga: nama %s, NIK %s, alamat %s. Keperluan: %s. '.
-                'Tulis hanya badan surat (3-4 kalimat pernyataan resmi bahwa data tersebut benar adanya), tanpa kop dan tanpa tanda tangan.',
+                'Tulis hanya paragraf pernyataan resmi (3-4 kalimat bahwa data tersebut benar adanya). '.
+                'Jangan menulis kalimat pembuka "Yang bertanda tangan di bawah ini", kop surat, daftar data diri, maupun tanda tangan.',
                 $jenis->label(),
                 $desa?->nama_desa ?? 'setempat',
-                $data['nama'],
-                $data['nik'] ?? '-',
-                $data['alamat'] ?? '-',
-                $data['keperluan'],
+                $dataKirim['nama'],
+                $dataKirim['nik'] ?? '-',
+                $dataKirim['alamat'] ?? '-',
+                $dataKirim['keperluan'],
             );
 
             $jawaban = $this->chat([
-                ['role' => 'system', 'content' => 'Kamu adalah asisten administrasi kantor desa di Indonesia. Tulis surat resmi yang sopan, ringkas, dan faktual. Jangan mengarang data di luar yang diberikan.'],
+                ['role' => 'system', 'content' => 'Kamu adalah asisten administrasi kantor desa di Indonesia. Tulis surat resmi yang sopan, ringkas, dan faktual. Jangan mengarang data di luar yang diberikan. Pertahankan placeholder seperti [NIK] apa adanya bila muncul.'],
                 ['role' => 'user', 'content' => $prompt],
             ]);
 
             if ($jawaban !== null) {
-                return ['teks' => $jawaban, 'demo' => false];
+                // Isi kembali NIK asli secara lokal.
+                if ($nikAsli) {
+                    $jawaban = str_replace(self::PLACEHOLDER_NIK, $nikAsli, $jawaban);
+                }
+
+                return ['teks' => $jawaban, 'demo' => false, 'fallback' => false];
             }
+
+            return ['teks' => $this->templatSurat($data, $jenis, $desa, fallback: true), 'demo' => false, 'fallback' => true];
         }
 
-        return ['teks' => $this->templatSurat($data, $jenis, $desa), 'demo' => true];
+        return ['teks' => $this->templatSurat($data, $jenis, $desa, fallback: false), 'demo' => true, 'fallback' => false];
     }
 
     /**
      * Jawab pertanyaan warga tentang layanan desa berdasarkan konteks data
-     * desa (jenis surat, profil desa, jumlah UMKM/berita) — bukan pengetahuan
-     * bebas.
+     * desa (profil desa dan daftar layanan surat yang tersedia) — bukan
+     * pengetahuan bebas.
      *
-     * @return array{teks: string, demo: bool}
+     * @return array{teks: string, demo: bool, fallback: bool}
      */
     public function jawabInfo(string $pertanyaan, ?Desa $desa = null): array
     {
@@ -79,11 +109,13 @@ class AsistenAiService
             ]);
 
             if ($jawaban !== null) {
-                return ['teks' => $jawaban, 'demo' => false];
+                return ['teks' => $jawaban, 'demo' => false, 'fallback' => false];
             }
+
+            return ['teks' => $this->jawabanTemplat($pertanyaan, $desa, fallback: true), 'demo' => false, 'fallback' => true];
         }
 
-        return ['teks' => $this->jawabanTemplat($pertanyaan, $desa), 'demo' => true];
+        return ['teks' => $this->jawabanTemplat($pertanyaan, $desa, fallback: false), 'demo' => true, 'fallback' => false];
     }
 
     private function konteksDesa(?Desa $desa): string
@@ -108,16 +140,18 @@ class AsistenAiService
         );
     }
 
-    private function templatSurat(array $data, JenisSurat $jenis, ?Desa $desa): string
+    /**
+     * Templat isi surat lokal. Sengaja hanya berisi paragraf pernyataan
+     * (tanpa pembuka/kop/tanda tangan) agar tidak ganda dengan templat
+     * cetak resmi.
+     */
+    private function templatSurat(array $data, JenisSurat $jenis, ?Desa $desa, bool $fallback): string
     {
         $namaDesa = $desa?->nama_desa ?? 'setempat';
 
-        return sprintf(
-            "Yang bertanda tangan di bawah ini, Kepala Desa %s, menerangkan dengan sebenarnya bahwa:\n\n".
-            "Nama: %s\nNIK: %s\nAlamat: %s\n\n".
-            'adalah benar warga Desa %s. Surat keterangan %s ini dibuat untuk keperluan: %s. '.
-            'Demikian surat keterangan ini dibuat dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya.'.
-            "\n\n[Mode Demo — draf dibuat dari templat lokal DesaAI karena AI_API_KEY belum diatur.]",
+        $isi = sprintf(
+            'Berdasarkan data kependudukan Desa %s, yang bersangkutan atas nama %s (NIK %s), beralamat di %s, adalah benar warga Desa %s. '.
+            '%s ini dibuat untuk keperluan: %s.',
             $namaDesa,
             $data['nama'],
             $data['nik'] ?? '-',
@@ -126,9 +160,11 @@ class AsistenAiService
             $jenis->label(),
             $data['keperluan'],
         );
+
+        return $isi."\n\n".$this->labelMode($fallback);
     }
 
-    private function jawabanTemplat(string $pertanyaan, ?Desa $desa): string
+    private function jawabanTemplat(string $pertanyaan, ?Desa $desa, bool $fallback): string
     {
         $tanya = mb_strtolower($pertanyaan);
         $namaDesa = $desa?->nama_desa ?? 'kami';
@@ -142,12 +178,20 @@ class AsistenAiService
             default => 'Terima kasih atas pertanyaannya. Informasi layanan Desa '.$namaDesa.' meliputi pengajuan surat, pengaduan warga, direktori UMKM, dan berita desa. Silakan buka menu layanan terkait atau hubungi kantor desa di '.($desa?->telepon ?? '-').'.',
         };
 
-        return $jawab."\n\n[Mode Demo — jawaban dibuat dari templat lokal DesaAI karena AI_API_KEY belum diatur.]";
+        return $jawab."\n\n".$this->labelMode($fallback);
+    }
+
+    /** Label jujur sumber jawaban templat lokal. */
+    private function labelMode(bool $fallback): string
+    {
+        return $fallback
+            ? '[Mode Fallback — provider AI tidak dapat dihubungi saat ini, jawaban dibuat dari templat lokal DesaAI.]'
+            : '[Mode Demo — jawaban dibuat dari templat lokal DesaAI karena AI_API_KEY belum diatur.]';
     }
 
     /**
      * Panggil provider AI. Mengembalikan null bila gagal agar pemanggil
-     * dapat jatuh ke templat lokal.
+     * dapat jatuh ke templat lokal (Mode Fallback).
      *
      * @param  array<int, array{role: string, content: string}>  $messages
      */

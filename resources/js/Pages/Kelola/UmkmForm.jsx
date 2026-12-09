@@ -6,7 +6,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import { Head, Link, useForm } from '@inertiajs/react';
 
-export default function UmkmForm({ umkm }) {
+export default function UmkmForm({ umkm, adalahStaf }) {
     const { data, setData, post, patch, processing, errors } = useForm({
         nama_usaha: umkm?.nama_usaha || '',
         nama_pemilik: umkm?.nama_pemilik || '',
@@ -81,10 +81,17 @@ export default function UmkmForm({ umkm }) {
                         </div>
                         {field('kontak', 'Kontak (Telepon/WA)')}
                         {field('alamat', 'Alamat Usaha')}
-                        <label className="flex items-center gap-2 text-sm text-gray-700">
-                            <Checkbox checked={data.aktif} onChange={(e) => setData('aktif', e.target.checked)} />
-                            Tampilkan di direktori publik
-                        </label>
+                        {adalahStaf ? (
+                            <label className="flex items-center gap-2 text-sm text-gray-700">
+                                <Checkbox checked={data.aktif} onChange={(e) => setData('aktif', e.target.checked)} />
+                                Tampilkan di direktori publik
+                            </label>
+                        ) : (
+                            <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                                UMKM yang Anda daftarkan akan tampil di direktori publik setelah dimoderasi
+                                (diaktifkan) oleh staf desa.
+                            </p>
+                        )}
                         <div className="flex items-center gap-3">
                             <PrimaryButton disabled={processing}>Simpan</PrimaryButton>
                             <Link href={route('kelola.umkm.index')} className="text-sm text-gray-600 hover:underline">

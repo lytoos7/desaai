@@ -1,5 +1,6 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import DangerButton from '@/Components/DangerButton';
+import Pagination from '@/Components/Pagination';
 import TextInput from '@/Components/TextInput';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
@@ -86,16 +87,7 @@ export default function Index({ wargas, cari }) {
                         </table>
                     </div>
 
-                    <div className="mt-4 flex gap-2">
-                        {wargas.links.map((link, i) => (
-                            <Link
-                                key={i}
-                                href={link.url || '#'}
-                                className={`rounded px-3 py-1 text-sm ${link.active ? 'bg-emerald-600 text-white' : 'bg-white text-gray-700'} ${!link.url ? 'pointer-events-none opacity-40' : ''}`}
-                                dangerouslySetInnerHTML={{ __html: link.label }}
-                            />
-                        ))}
-                    </div>
+                    <Pagination paginator={wargas} />
                 </div>
             </div>
         </AuthenticatedLayout>

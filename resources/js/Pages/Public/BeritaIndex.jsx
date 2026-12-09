@@ -1,3 +1,4 @@
+import Pagination from '@/Components/Pagination';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { Head, Link } from '@inertiajs/react';
 
@@ -30,6 +31,7 @@ export default function BeritaIndex({ desa, beritas }) {
                         ))}
                     </div>
                 )}
+                <Pagination paginator={beritas} />
             </section>
         </PublicLayout>
     );

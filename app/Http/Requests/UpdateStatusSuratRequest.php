@@ -18,8 +18,21 @@ class UpdateStatusSuratRequest extends FormRequest
      */
     public function rules(): array
     {
+        $surat = $this->route('surat');
+
         return [
-            'status' => ['required', Rule::in(StatusSurat::values())],
+            'status' => [
+                'required',
+                Rule::in(StatusSurat::values()),
+                // Transisi status harus mengikuti alur: surat yang sudah
+                // selesai/ditolak tidak dapat dibuka kembali.
+                function (string $attribute, mixed $value, \Closure $fail) use ($surat) {
+                    $tujuan = StatusSurat::tryFrom((string) $value);
+                    if ($surat && $tujuan && ! $surat->status->bolehPindahKe($tujuan)) {
+                        $fail("Status tidak dapat diubah dari {$surat->status->label()} menjadi {$tujuan->label()}.");
+                    }
+                },
+            ],
             'catatan_operator' => ['nullable', 'string', 'max:2000'],
         ];
     }

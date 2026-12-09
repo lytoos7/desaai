@@ -19,11 +19,19 @@ class UmkmPolicy
 
     public function update(User $user, Umkm $umkm): bool
     {
-        return $user->isStafDesa() || $umkm->user_id === $user->id;
+        if ($user->isStafDesa()) {
+            return $user->desa_id === $umkm->desa_id;
+        }
+
+        return $umkm->user_id === $user->id;
     }
 
     public function delete(User $user, Umkm $umkm): bool
     {
-        return $user->isStafDesa() || $umkm->user_id === $user->id;
+        if ($user->isStafDesa()) {
+            return $user->desa_id === $umkm->desa_id;
+        }
+
+        return $umkm->user_id === $user->id;
     }
 }

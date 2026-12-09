@@ -1,6 +1,16 @@
+import Pagination from '@/Components/Pagination';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router } from '@inertiajs/react';
 
+const LABEL_JENIS = {
+    domisili: 'Surat Keterangan Domisili',
+    usaha: 'Surat Keterangan Usaha',
+    tidak_mampu: 'Surat Keterangan Tidak Mampu',
+    kelahiran: 'Surat Keterangan Kelahiran',
+    kematian: 'Surat Keterangan Kematian',
+    pengantar_ktp: 'Surat Pengantar KTP',
+    pengantar_kk: 'Surat Pengantar KK',
+};
 const LABEL_STATUS = { diajukan: 'Diajukan', diproses: 'Diproses', selesai: 'Selesai', ditolak: 'Ditolak' };
 const WARNA_STATUS = {
     diajukan: 'bg-amber-50 text-amber-700',
@@ -56,7 +66,7 @@ export default function Index({ surats, statusFilter, adalahStaf }) {
                                     <tr key={surat.id} className="hover:bg-gray-50">
                                         <td className="px-4 py-3 font-medium">
                                             <Link href={route('surat.show', surat.id)} className="text-emerald-700 hover:underline">
-                                                {surat.jenis}
+                                                {LABEL_JENIS[surat.jenis] || surat.jenis}
                                             </Link>
                                         </td>
                                         {adalahStaf && <td className="px-4 py-3">{surat.warga?.nama}</td>}
@@ -80,6 +90,7 @@ export default function Index({ surats, statusFilter, adalahStaf }) {
                             </tbody>
                         </table>
                     </div>
+                    <Pagination paginator={surats} />
                 </div>
             </div>
         </AuthenticatedLayout>

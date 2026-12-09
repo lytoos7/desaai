@@ -4,6 +4,15 @@ import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import { Head, Link, useForm } from '@inertiajs/react';
 
+const LABEL_JENIS = {
+    domisili: 'Surat Keterangan Domisili',
+    usaha: 'Surat Keterangan Usaha',
+    tidak_mampu: 'Surat Keterangan Tidak Mampu',
+    kelahiran: 'Surat Keterangan Kelahiran',
+    kematian: 'Surat Keterangan Kematian',
+    pengantar_ktp: 'Surat Pengantar KTP',
+    pengantar_kk: 'Surat Pengantar KK',
+};
 const LABEL_STATUS = { diajukan: 'Diajukan', diproses: 'Diproses', selesai: 'Selesai', ditolak: 'Ditolak' };
 
 export default function Show({ surat, adalahStaf }) {
@@ -20,7 +29,7 @@ export default function Show({ surat, adalahStaf }) {
                     <div className="rounded-lg bg-white p-6 shadow-sm">
                         <div className="flex items-start justify-between">
                             <div>
-                                <h3 className="text-lg font-semibold text-gray-900">{surat.jenis}</h3>
+                                <h3 className="text-lg font-semibold text-gray-900">{LABEL_JENIS[surat.jenis] || surat.jenis}</h3>
                                 <p className="text-sm text-gray-500">
                                     Diajukan {new Date(surat.created_at).toLocaleDateString('id-ID')} oleh{' '}
                                     {surat.pengaju?.name}

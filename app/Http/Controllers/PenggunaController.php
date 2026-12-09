@@ -16,24 +16,40 @@ class PenggunaController extends Controller
     {
         $this->authorize('viewAny', User::class);
 
+        $aktor = $request->user();
+
+        // Daftar peran yang ditawarkan mengikuti kewenangan aktor:
+        // super_admin hanya muncul untuk super_admin.
+        $daftarRole = collect(UserRole::cases())
+            ->reject(fn (UserRole $role) => $role === UserRole::SUPER_ADMIN && ! $aktor->hasRole(UserRole::SUPER_ADMIN->value))
+            ->map(fn (UserRole $role) => ['value' => $role->value, 'label' => $role->label()])
+            ->values()
+            ->all();
+
         return Inertia::render('Pengguna/Index', [
             'penggunas' => User::query()
-                ->where('desa_id', $request->user()->desa_id)
+                ->where('desa_id', $aktor->desa_id)
                 ->with('roles:id,name')
                 ->orderByDesc('aktif')
                 ->orderBy('name')
                 ->paginate(15)
                 ->withQueryString(),
-            'daftarRole' => collect(UserRole::cases())
-                ->map(fn (UserRole $role) => ['value' => $role->value, 'label' => $role->label()])
-                ->all(),
+            'daftarRole' => $daftarRole,
+            // Operator hanya boleh mengaktifkan/menonaktifkan akun warga,
+            // tidak mengubah peran.
+            'bisaUbahPeran' => $aktor->isAdminDesa(),
         ]);
     }
 
     public function update(UpdatePenggunaRequest $request, User $pengguna): RedirectResponse
     {
         $pengguna->update(['aktif' => $request->boolean('aktif')]);
-        $pengguna->syncRoles([$request->validated('role')]);
+
+        // Perubahan peran hanya oleh pengelola penuh; untuk operator nilai
+        // peran sudah divalidasi sama dengan peran saat ini.
+        if ($request->user()->isAdminDesa()) {
+            $pengguna->syncRoles([$request->validated('role')]);
+        }
 
         return back()->with('success', 'Akun pengguna berhasil diperbarui.');
     }

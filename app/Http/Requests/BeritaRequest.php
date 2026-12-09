@@ -24,7 +24,7 @@ class BeritaRequest extends FormRequest
             'judul' => ['required', 'string', 'max:255'],
             'ringkasan' => ['nullable', 'string', 'max:500'],
             'isi' => ['required', 'string', 'max:20000'],
-            'gambar' => ['nullable', 'string', 'max:255'],
+            'gambar' => ['nullable', 'url:http,https', 'max:255'],
             'terbit' => ['sometimes', 'boolean'],
         ];
     }

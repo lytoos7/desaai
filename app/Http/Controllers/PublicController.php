@@ -29,6 +29,7 @@ class PublicController extends Controller
             'alamat' => $desa->alamatLengkap(),
             'telepon' => $desa->telepon,
             'email' => $desa->email,
+            'website' => $desa->website,
             'logo' => $desa->logo,
             'nama_kepala_desa' => $desa->nama_kepala_desa,
             'deskripsi' => $desa->deskripsi,
@@ -67,6 +68,8 @@ class PublicController extends Controller
 
     public function beritaShow(Berita $berita): Response
     {
+        // Berita milik desa lain tidak boleh tampil di situs desa ini.
+        abort_if($berita->desa_id !== $this->desa()?->id, 404);
         abort_if($berita->diterbitkan_pada === null || $berita->diterbitkan_pada->isFuture(), 404);
 
         return Inertia::render('Public/BeritaShow', [

@@ -17,6 +17,15 @@ function KartuStatistik({ judul, nilai, href }) {
     );
 }
 
+const LABEL_JENIS = {
+    domisili: 'Surat Keterangan Domisili',
+    usaha: 'Surat Keterangan Usaha',
+    tidak_mampu: 'Surat Keterangan Tidak Mampu',
+    kelahiran: 'Surat Keterangan Kelahiran',
+    kematian: 'Surat Keterangan Kematian',
+    pengantar_ktp: 'Surat Pengantar KTP',
+    pengantar_kk: 'Surat Pengantar KK',
+};
 const LABEL_STATUS = {
     diajukan: 'Diajukan',
     diproses: 'Diproses',
@@ -99,7 +108,7 @@ export default function Dashboard({ statistik, surat_terbaru }) {
                                 {surat_terbaru.map((surat) => (
                                     <li key={surat.id} className="flex items-center justify-between py-2">
                                         <Link href={route('surat.show', surat.id)} className="text-sm text-gray-800 hover:underline">
-                                            {surat.jenis}
+                                            {LABEL_JENIS[surat.jenis] || surat.jenis}
                                             {surat.warga ? ` — ${surat.warga.nama}` : ''}
                                             {surat.nomor_surat ? ` (${surat.nomor_surat})` : ''}
                                         </Link>

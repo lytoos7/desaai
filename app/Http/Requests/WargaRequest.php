@@ -10,8 +10,14 @@ class WargaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('create', Warga::class)
-            || ($this->route('warga') && $this->user()->can('update', $this->route('warga')));
+        $warga = $this->route('warga');
+
+        // Pisahkan dengan tegas: membuat data baru memakai izin create,
+        // mengubah data yang ada memakai izin update atas data tersebut
+        // (termasuk pemeriksaan desa_id di WargaPolicy).
+        return $warga
+            ? $this->user()->can('update', $warga)
+            : $this->user()->can('create', Warga::class);
     }
 
     /**
@@ -20,13 +26,14 @@ class WargaRequest extends FormRequest
     public function rules(): array
     {
         $warga = $this->route('warga');
+        $desaId = $this->user()->desa_id;
 
         return [
             'nama' => ['required', 'string', 'max:255'],
             'nik' => [
                 'required', 'string', 'digits:16',
                 Rule::unique('wargas', 'nik')
-                    ->where(fn ($query) => $query->where('desa_id', $this->user()->desa_id))
+                    ->where(fn ($query) => $query->where('desa_id', $desaId))
                     ->ignore($warga?->id),
             ],
             'nomor_kk' => ['nullable', 'string', 'digits:16'],
@@ -41,6 +48,14 @@ class WargaRequest extends FormRequest
             'status_perkawinan' => ['nullable', Rule::in(['belum_kawin', 'kawin', 'cerai_hidup', 'cerai_mati'])],
             'pekerjaan' => ['nullable', 'string', 'max:255'],
             'status' => ['required', Rule::in([Warga::STATUS_AKTIF, Warga::STATUS_PINDAH, Warga::STATUS_MENINGGAL])],
+            // Penautan akun pengguna ↔ data kependudukan: akun harus berasal
+            // dari desa yang sama dan belum terhubung ke data warga lain
+            // (hubungan 1-ke-1).
+            'user_id' => [
+                'nullable',
+                Rule::exists('users', 'id')->where('desa_id', $desaId),
+                Rule::unique('wargas', 'user_id')->ignore($warga?->id),
+            ],
         ];
     }
 }

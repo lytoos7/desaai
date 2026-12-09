@@ -2,7 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import WargaForm from './Form';
 import { Head, useForm } from '@inertiajs/react';
 
-export default function Edit({ warga }) {
+export default function Edit({ warga, akunTersedia }) {
     const { data, setData, patch, processing, errors } = useForm({
         nama: warga.nama || '',
         nik: warga.nik || '',
@@ -18,6 +18,7 @@ export default function Edit({ warga }) {
         status_perkawinan: warga.status_perkawinan || '',
         pekerjaan: warga.pekerjaan || '',
         status: warga.status || 'aktif',
+        user_id: warga.user_id || '',
     });
 
     return (
@@ -30,6 +31,7 @@ export default function Edit({ warga }) {
                         setData={setData}
                         errors={errors}
                         processing={processing}
+                        akunTersedia={akunTersedia}
                         submit={(e) => {
                             e.preventDefault();
                             patch(route('warga.update', warga.id));

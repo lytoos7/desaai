@@ -29,39 +29,56 @@ class UmkmController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         $this->authorize('create', Umkm::class);
 
-        return Inertia::render('Kelola/UmkmForm', ['umkm' => null]);
+        return Inertia::render('Kelola/UmkmForm', [
+            'umkm' => null,
+            'adalahStaf' => $request->user()->isStafDesa(),
+        ]);
     }
 
     public function store(UmkmRequest $request): RedirectResponse
     {
         $user = $request->user();
 
+        // UMKM yang didaftarkan warga sendiri mulai dalam keadaan TIDAK
+        // aktif: tampil di direktori publik hanya setelah dimoderasi
+        // (diaktifkan) oleh staf desa.
+        $adalahStaf = $user->isStafDesa();
+
         Umkm::create([
             ...$request->validated(),
             'desa_id' => $user->desa_id,
             'user_id' => $user->id,
-            'aktif' => $request->boolean('aktif', true),
+            'aktif' => $adalahStaf ? $request->boolean('aktif', true) : false,
         ]);
 
-        return redirect()->route('kelola.umkm.index')->with('success', 'Data UMKM berhasil ditambahkan.');
+        return redirect()->route('kelola.umkm.index')->with('success', $adalahStaf
+            ? 'Data UMKM berhasil ditambahkan.'
+            : 'UMKM berhasil didaftarkan dan menunggu moderasi staf desa sebelum tampil di direktori publik.');
     }
 
-    public function edit(Umkm $umkm): Response
+    public function edit(Request $request, Umkm $umkm): Response
     {
         $this->authorize('update', $umkm);
 
-        return Inertia::render('Kelola/UmkmForm', ['umkm' => $umkm]);
+        return Inertia::render('Kelola/UmkmForm', [
+            'umkm' => $umkm,
+            'adalahStaf' => $request->user()->isStafDesa(),
+        ]);
     }
 
     public function update(UmkmRequest $request, Umkm $umkm): RedirectResponse
     {
+        // Status aktif (moderasi direktori publik) hanya diubah staf desa;
+        // pemilik warga tidak dapat mengaktifkan UMKM-nya sendiri.
         $umkm->update([
             ...$request->validated(),
-            'aktif' => $request->boolean('aktif', $umkm->aktif),
+            'aktif' => $request->user()->isStafDesa()
+                ? $request->boolean('aktif', $umkm->aktif)
+                : $umkm->aktif,
         ]);
 
         return redirect()->route('kelola.umkm.index')->with('success', 'Data UMKM berhasil diperbarui.');

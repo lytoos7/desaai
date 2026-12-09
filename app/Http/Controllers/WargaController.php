@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\WargaRequest;
+use App\Models\User;
 use App\Models\Warga;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ class WargaController extends Controller
 
         $wargas = Warga::query()
             ->where('desa_id', $request->user()->desa_id)
+            ->with('user:id,name,email')
             ->when($request->string('cari')->toString(), function ($query, $cari) {
                 $query->where(function ($q) use ($cari) {
                     $q->where('nama', 'like', "%{$cari}%")
@@ -33,11 +35,13 @@ class WargaController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         $this->authorize('create', Warga::class);
 
-        return Inertia::render('Warga/Create');
+        return Inertia::render('Warga/Create', [
+            'akunTersedia' => $this->akunTersedia($request->user()),
+        ]);
     }
 
     public function store(WargaRequest $request): RedirectResponse
@@ -50,17 +54,20 @@ class WargaController extends Controller
         return redirect()->route('warga.index')->with('success', 'Data warga berhasil ditambahkan.');
     }
 
-    public function edit(Warga $warga): Response
+    public function edit(Request $request, Warga $warga): Response
     {
         $this->authorize('update', $warga);
 
         return Inertia::render('Warga/Edit', [
             'warga' => $warga,
+            'akunTersedia' => $this->akunTersedia($request->user(), $warga),
         ]);
     }
 
     public function update(WargaRequest $request, Warga $warga): RedirectResponse
     {
+        $this->authorize('update', $warga);
+
         $warga->update($request->validated());
 
         return redirect()->route('warga.index')->with('success', 'Data warga berhasil diperbarui.');
@@ -73,5 +80,24 @@ class WargaController extends Controller
         $warga->delete();
 
         return back()->with('success', 'Data warga berhasil dihapus.');
+    }
+
+    /**
+     * Akun pengguna di desa yang sama yang dapat dihubungkan ke data
+     * warga: belum terhubung ke data warga mana pun, ditambah akun yang
+     * sedang terhubung ke data warga yang sedang diubah (bila ada).
+     *
+     * @return array<int, array{id: int, name: string, email: string}>
+     */
+    private function akunTersedia(User $aktor, ?Warga $wargaSaatIni = null): array
+    {
+        return User::query()
+            ->where('desa_id', $aktor->desa_id)
+            ->whereDoesntHave('warga')
+            ->when($wargaSaatIni?->user_id, fn ($query, $userId) => $query->orWhere('id', $userId))
+            ->orderBy('name')
+            ->get(['id', 'name', 'email'])
+            ->map(fn (User $user) => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email])
+            ->all();
     }
 }

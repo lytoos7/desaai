@@ -10,11 +10,11 @@ Satu lisensi berlaku untuk satu pembeli dan satu desa/deployment. Lihat [LICENSE
 - **Kependudukan (Data Warga)** — CRUD data warga (nama, NIK, nomor KK, tanggal lahir, alamat, RT/RW, dusun, agama, status perkawinan, pekerjaan, status kependudukan). Hanya staf kantor desa yang dapat mengakses data ini.
 - **Layanan Surat** — warga mengajukan surat (domisili, usaha, tidak mampu, kelahiran, kematian, pengantar KTP, pengantar KK); operator memproses status *diajukan → diproses → selesai/ditolak*; surat yang selesai mendapat nomor surat otomatis dan dapat **dicetak** (tampilan cetak resmi berkop desa, siap print / simpan PDF dari browser).
 - **Pengaduan Warga** — warga mengirim pengaduan berkategori, operator menanggapi dan mengubah statusnya; warga memantau pengaduannya sendiri.
-- **Direktori UMKM** — warga mendaftarkan usahanya; usaha aktif tampil di halaman publik.
+- **Direktori UMKM** — warga mendaftarkan usahanya; usaha baru berstatus menunggu moderasi dan tampil di halaman publik setelah diaktifkan staf desa.
 - **Berita Desa** — staf menulis dan menerbitkan berita/pengumuman desa.
-- **Asisten AI** — (1) *Asisten Surat*: menyusun draf badan surat dari data terstruktur; (2) *Tanya Info Layanan*: menjawab pertanyaan layanan berdasarkan konteks data desa. Provider-agnostic lewat endpoint chat-completions yang diatur `.env`; **tanpa API key, asisten berjalan dalam Mode Demo** berbasis templat lokal dan selalu dilabeli jelas sebagai demo.
+- **Asisten AI** — (1) *Asisten Surat*: menyusun draf isi surat dari data terstruktur; (2) *Tanya Info Layanan*: menjawab pertanyaan layanan berdasarkan konteks data desa. Provider-agnostic lewat endpoint chat-completions yang diatur `.env`; **tanpa API key, asisten berjalan dalam Mode Demo** berbasis templat lokal dan selalu dilabeli jelas sebagai demo; bila provider gagal dihubungi, asisten jatuh ke **Mode Fallback** (templat lokal) dengan label yang berbeda. **Privasi:** NIK tidak pernah dikirim mentah ke provider AI — NIK diganti placeholder `[NIK]` di prompt dan diisi kembali secara lokal di server (lihat bagian Konfigurasi).
 - **Dashboard per peran** — statistik untuk staf (total warga, surat per status, pengaduan terbuka, akun menunggu verifikasi) dan ringkasan pribadi untuk warga.
-- **Manajemen pengguna** — admin desa mengaktifkan akun pendaftar baru dan mengatur peran pengguna.
+- **Manajemen pengguna** — admin desa mengaktifkan akun pendaftar baru dan mengatur peran pengguna; operator desa dapat mengaktifkan/menonaktifkan akun warga (tanpa mengubah peran). Akun `super_admin` hanya dapat dikelola oleh `super_admin`, dan pengelolaan akun selalu terbatas pada desa yang sama.
 
 ## Peran Pengguna
 
@@ -26,19 +26,19 @@ Sebelas peran didefinisikan di `app/Enums/UserRole.php` dan dibuat oleh `RoleSee
 | `admin_desa` | Mengelola pengguna, profil desa, dan seluruh layanan |
 | `kepala_desa` | Staf desa + mengubah profil desa |
 | `sekretaris` | Staf desa (data warga, surat, pengaduan, berita, UMKM) |
-| `operator` | Staf desa (data warga, surat, pengaduan, berita, UMKM) |
+| `operator` | Staf desa (data warga, surat, pengaduan, berita, UMKM) + mengaktifkan/menonaktifkan akun warga |
 | `rt`, `rw` | Peran komunitas (label peran; hak layanan sama seperti warga aktif) |
 | `petani`, `nelayan`, `umkm` | Peran mata pencaharian (label peran; hak layanan warga + mengelola UMKM miliknya) |
 | `warga` | Mengajukan surat, mengirim pengaduan, mendaftarkan UMKM |
 
-Hak "staf desa" (mengelola data warga, memproses surat, menanggapi pengaduan, mengelola berita) berlaku untuk `super_admin`, `admin_desa`, `kepala_desa`, `sekretaris`, dan `operator`, ditegakkan lewat Policy Laravel dan middleware role Spatie Permission.
+Hak "staf desa" (mengelola data warga, memproses surat, menanggapi pengaduan, mengelola berita) berlaku untuk `super_admin`, `admin_desa`, `kepala_desa`, `sekretaris`, dan `operator`. Penegakan hak dilakukan lewat **Policy Laravel** pada setiap aksi (termasuk pemeriksaan `desa_id` agar data tidak bocor antar-desa); alias middleware `role`/`permission` dari Spatie Permission terdaftar di `bootstrap/app.php` dan tersedia bila rute memerlukannya, sedangkan middleware `akun.aktif` menegakkan status aktif akun di rute web dan API.
 
 ## Alur Akun Warga
 
 1. Warga mendaftar lewat halaman **Daftar** — akun otomatis berperan `warga` pada desa yang terpasang dan berstatus **tidak aktif**.
-2. Operator/admin membuka menu **Pengguna**, memeriksa pendaftar, lalu mengaktifkan akunnya.
-3. Akun yang belum aktif hanya dapat membuka halaman "Menunggu Verifikasi" (ditegakkan middleware `akun.aktif`).
-4. Agar warga dapat mengajukan surat atas namanya, operator menghubungkan akun warga dengan data kependudukannya (kolom `user_id` pada data warga) melalui pengelolaan data desa.
+2. Operator/admin membuka menu **Pengguna**, memeriksa pendaftar, lalu mengaktifkan akunnya (operator hanya dapat mengaktifkan/menonaktifkan akun warga; perubahan peran hanya oleh admin).
+3. Akun yang belum aktif hanya dapat membuka halaman "Menunggu Verifikasi" (ditegakkan middleware `akun.aktif`; pada API, akun nonaktif ditolak dengan respons JSON 403).
+4. Agar warga dapat mengajukan surat atas namanya, operator/staf menghubungkan akun warga dengan data kependudukannya lewat kolom **Akun Pengguna Terhubung** pada formulir **Data Warga** (hubungan 1-ke-1, hanya akun dari desa yang sama). Surat yang dibuatkan staf atas nama warga tetap terlihat dan dapat dicetak oleh warga yang bersangkutan.
 
 ## Persyaratan
 
@@ -49,13 +49,20 @@ Hak "staf desa" (mengelola data warga, memproses surat, menanggapi pengaduan, me
 
 ## Instalasi
 
+DesaAI adalah produk komersial berlisensi per-pembeli (bukan repositori publik). Instalasi dilakukan dari **paket rilis** yang diterima pembeli:
+
 ```bash
-git clone https://github.com/lytoos7/desaai.git
+# 1. Ekstrak paket rilis DesaAI ke folder aplikasi, lalu masuk ke foldernya
+unzip desaai-<versi>.zip -d desaai
 cd desaai
-composer install
+
+# 2. Pasang dependensi dan siapkan konfigurasi
+composer install --no-dev
 npm install
 cp .env.example .env
 php artisan key:generate
+
+# 3. Siapkan database dan aset frontend
 php artisan migrate --seed
 npm run build
 php artisan serve
@@ -89,7 +96,8 @@ AI_TIMEOUT=20
 
 - Endpoint harus kompatibel format *chat completions* OpenAI (mis. OpenRouter, atau endpoint kompatibel Gemini).
 - Kosongkan `AI_API_KEY` untuk **Mode Demo**: jawaban dibuat dari templat lokal dan selalu dilabeli "Mode Demo".
-- Bila provider gagal dihubungi/timeout, asisten otomatis jatuh ke templat lokal yang sama.
+- Bila provider gagal dihubungi/timeout, asisten otomatis jatuh ke templat lokal yang sama, tetapi dilabeli **"Mode Fallback"** agar tidak tertukar dengan Mode Demo.
+- **Privasi data (UU PDP):** sebelum prompt dikirim ke provider, NIK warga diganti placeholder `[NIK]`; nilai NIK asli hanya diisi kembali secara lokal pada jawaban di server desa dan tidak pernah meninggalkan server dalam keadaan mentah.
 - Pemanggilan AI dibatasi 10 permintaan per menit per pengguna.
 
 ### Produksi
@@ -100,9 +108,13 @@ Ikuti panduan di `.env.example` (bagian "Panduan Produksi"): `APP_ENV=production
 
 Endpoint JSON tersedia untuk integrasi, diamankan token Sanctum:
 
+- `POST /api/login` — tukar email + kata sandi menjadi token API (hanya akun berstatus aktif; akun nonaktif ditolak 403).
+- `POST /api/logout` — cabut token yang sedang dipakai (wajib token).
 - `GET /api/user` — profil aman pengguna pemilik token.
 - `POST /api/asisten/draf-surat` — draf surat (respons `ApiResponse`).
 - `POST /api/asisten/tanya` — tanya info layanan.
+
+Semua rute API (selain `/api/login`) mewajibkan token Sanctum **dan** akun berstatus aktif: token milik akun yang kemudian dinonaktifkan akan ditolak dengan JSON 403 oleh middleware `akun.aktif`.
 
 ## Pengujian
 
@@ -110,7 +122,7 @@ Endpoint JSON tersedia untuk integrasi, diamankan token Sanctum:
 php artisan test
 ```
 
-Cakupan tes fitur: registrasi & role default warga, penahanan akun nonaktif, RBAC (warga tidak dapat mengakses data kependudukan/surat orang lain/halaman admin), alur surat sampai cetak, pengaduan & tanggapan, halaman publik (draf berita dan UMKM nonaktif tidak tampil), serta Mode Demo asisten AI.
+Cakupan tes fitur: registrasi & role default warga, penahanan akun nonaktif, RBAC (warga tidak dapat mengakses data kependudukan/surat orang lain/halaman admin), penautan akun ↔ data warga, isolasi antar-desa (data warga, surat, pengaduan, UMKM, berita publik), pencegahan eskalasi peran (admin desa tidak dapat menyentuh/menetapkan `super_admin`; operator hanya mengaktifkan akun warga), alur surat sampai cetak (termasuk surat buatan staf yang terlihat oleh warga, transisi status, dan nomor surat unik berurutan), pengaduan & tanggapan, halaman publik (draf berita dan UMKM nonaktif tidak tampil), Mode Demo & Mode Fallback asisten AI termasuk penyamaran NIK pada prompt ke provider, serta penerbitan/pencabutan token API dan penolakan token akun nonaktif.
 
 ## Batasan Jujur
 

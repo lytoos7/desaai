@@ -1,11 +1,21 @@
 <?php
 
 use App\Helpers\ApiResponse;
+use App\Http\Controllers\Api\AuthTokenController;
 use App\Http\Controllers\AsistenAiController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth:sanctum')->group(function () {
+// Penerbitan token: publik, dibatasi percobaan login.
+Route::post('/login', [AuthTokenController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('api.login');
+
+// Rute terproteksi: wajib token Sanctum DAN akun berstatus aktif
+// (middleware akun.aktif menjawab JSON 403 untuk akun nonaktif).
+Route::middleware(['auth:sanctum', 'akun.aktif'])->group(function () {
+    Route::post('/logout', [AuthTokenController::class, 'destroy'])->name('api.logout');
+
     Route::get('/user', function (Request $request) {
         $user = $request->user();
 
