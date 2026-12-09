@@ -13,6 +13,18 @@ function BarisPengguna({ pengguna, daftarRole, bisaUbahPeran, akunSendiri }) {
     // kontrol, alih-alih membiarkan klik yang berujung 403.
     const bolehDiubah = !!pengguna.boleh_diubah && !akunSendiri;
 
+    // Teks penjelasan baris terkunci disesuaikan dengan peran target dan
+    // hak aktor (selaras UserPolicy): akun super_admin hanya boleh disentuh
+    // super_admin; akun staf yang dilihat operator hanya boleh diubah
+    // Admin Desa; kasus terkunci lain dinyatakan apa adanya.
+    const peranTarget = pengguna.roles?.[0]?.name || 'warga';
+    const teksTerkunci =
+        peranTarget === 'super_admin'
+            ? 'Hanya dapat diubah Super Admin'
+            : !bisaUbahPeran
+              ? 'Hanya dapat diubah Admin Desa'
+              : 'Tidak dapat diubah';
+
     return (
         <tr>
             <td className="px-4 py-3">
@@ -68,7 +80,7 @@ function BarisPengguna({ pengguna, daftarRole, bisaUbahPeran, akunSendiri }) {
                         Simpan
                     </button>
                 ) : (
-                    <span className="text-xs text-gray-400">Hanya dapat diubah Super Admin</span>
+                    <span className="text-xs text-gray-400">{teksTerkunci}</span>
                 )}
             </td>
         </tr>

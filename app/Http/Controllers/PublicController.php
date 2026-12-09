@@ -62,7 +62,7 @@ class PublicController extends Controller
             'beritas' => $desa
                 ? Berita::query()->where('desa_id', $desa->id)->terbit()->latest('diterbitkan_pada')
                     ->paginate(9, ['id', 'judul', 'slug', 'ringkasan', 'diterbitkan_pada'])
-                : [],
+                : ['data' => [], 'links' => []],
         ]);
     }
 
@@ -87,7 +87,7 @@ class PublicController extends Controller
             'umkms' => $desa
                 ? Umkm::query()->where('desa_id', $desa->id)->where('aktif', true)->latest()
                     ->paginate(12, ['id', 'nama_usaha', 'nama_pemilik', 'kategori', 'deskripsi', 'kontak', 'alamat'])
-                : [],
+                : ['data' => [], 'links' => []],
         ]);
     }
 }

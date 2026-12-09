@@ -49,6 +49,9 @@ class ProfileController extends Controller
 
         Auth::logout();
 
+        // Cabut semua token Sanctum agar tidak yatim setelah akun terhapus.
+        $user->tokens()->delete();
+
         $user->delete();
 
         $request->session()->invalidate();

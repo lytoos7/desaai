@@ -22,7 +22,7 @@ export default function Show({ pengaduan, adalahStaf }) {
                             <div>
                                 <h3 className="text-lg font-semibold text-gray-900">{pengaduan.judul}</h3>
                                 <p className="text-sm text-gray-500">
-                                    {pengaduan.kategori} • oleh {pengaduan.pelapor?.name} •{' '}
+                                    {pengaduan.kategori} • oleh {pengaduan.pelapor?.name ?? 'Akun terhapus'} •{' '}
                                     {new Date(pengaduan.created_at).toLocaleDateString('id-ID')}
                                 </p>
                             </div>
