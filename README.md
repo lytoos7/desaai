@@ -114,7 +114,7 @@ Endpoint JSON tersedia untuk integrasi, diamankan token Sanctum:
 - `POST /api/asisten/draf-surat` — draf surat (respons `ApiResponse`).
 - `POST /api/asisten/tanya` — tanya info layanan.
 
-Semua rute API (selain `/api/login`) mewajibkan token Sanctum **dan** akun berstatus aktif: token milik akun yang kemudian dinonaktifkan akan ditolak dengan JSON 403 oleh middleware `akun.aktif`.
+Semua rute API (selain `/api/login`) mewajibkan token Sanctum **dan** akun berstatus aktif: token milik akun yang kemudian dinonaktifkan akan ditolak dengan JSON 403 oleh middleware `akun.aktif`, dan seluruh token akun tersebut dicabut dari basis data pada saat penonaktifan. Token API juga **kedaluwarsa 7 hari** sejak diterbitkan (diatur lewat `expiration` di `config/sanctum.php`); setelah itu pengguna cukup login ulang lewat `POST /api/login`.
 
 ## Pengujian
 

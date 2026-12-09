@@ -3,10 +3,15 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, useForm, usePage } from '@inertiajs/react';
 
 function BarisPengguna({ pengguna, daftarRole, bisaUbahPeran, akunSendiri }) {
-    const { data, setData, patch, processing } = useForm({
+    const { data, setData, patch, processing, errors } = useForm({
         aktif: !!pengguna.aktif,
         role: pengguna.roles?.[0]?.name || 'warga',
     });
+
+    // Baris yang tidak boleh diubah aktor (dari policy di server):
+    // tampilkan peran sebagai badge read-only dan nonaktifkan semua
+    // kontrol, alih-alih membiarkan klik yang berujung 403.
+    const bolehDiubah = !!pengguna.boleh_diubah && !akunSendiri;
 
     return (
         <tr>
@@ -15,18 +20,26 @@ function BarisPengguna({ pengguna, daftarRole, bisaUbahPeran, akunSendiri }) {
                 <div className="text-xs text-gray-500">{pengguna.email}</div>
             </td>
             <td className="px-4 py-3">
-                <select
-                    value={data.role}
-                    onChange={(e) => setData('role', e.target.value)}
-                    disabled={!bisaUbahPeran || akunSendiri}
-                    className="rounded-md border-gray-300 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500 disabled:bg-gray-100 disabled:text-gray-500"
-                >
-                    {daftarRole.map((role) => (
-                        <option key={role.value} value={role.value}>
-                            {role.label}
-                        </option>
-                    ))}
-                </select>
+                {bolehDiubah && bisaUbahPeran ? (
+                    <>
+                        <select
+                            value={data.role}
+                            onChange={(e) => setData('role', e.target.value)}
+                            className="rounded-md border-gray-300 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
+                        >
+                            {daftarRole.map((role) => (
+                                <option key={role.value} value={role.value}>
+                                    {role.label}
+                                </option>
+                            ))}
+                        </select>
+                        {errors.role && <p className="mt-1 text-xs text-red-600">{errors.role}</p>}
+                    </>
+                ) : (
+                    <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">
+                        {pengguna.label_peran || data.role}
+                    </span>
+                )}
             </td>
             <td className="px-4 py-3">
                 <label className="flex items-center gap-2 text-sm">
@@ -34,16 +47,17 @@ function BarisPengguna({ pengguna, daftarRole, bisaUbahPeran, akunSendiri }) {
                         type="checkbox"
                         checked={data.aktif}
                         onChange={(e) => setData('aktif', e.target.checked)}
-                        disabled={akunSendiri}
-                        className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+                        disabled={!bolehDiubah}
+                        className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 disabled:opacity-50"
                     />
                     {data.aktif ? 'Aktif' : 'Menunggu verifikasi'}
                 </label>
+                {errors.aktif && <p className="mt-1 text-xs text-red-600">{errors.aktif}</p>}
             </td>
             <td className="px-4 py-3 text-right">
                 {akunSendiri ? (
                     <span className="text-xs text-gray-400">Akun Anda</span>
-                ) : (
+                ) : bolehDiubah ? (
                     <button
                         onClick={() =>
                             patch(route('pengguna.update', pengguna.id), { preserveScroll: true })
@@ -53,6 +67,8 @@ function BarisPengguna({ pengguna, daftarRole, bisaUbahPeran, akunSendiri }) {
                     >
                         Simpan
                     </button>
+                ) : (
+                    <span className="text-xs text-gray-400">Hanya dapat diubah Super Admin</span>
                 )}
             </td>
         </tr>

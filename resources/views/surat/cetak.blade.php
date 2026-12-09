@@ -56,7 +56,7 @@
         {{-- Isi surat disesuaikan dengan jenisnya masing-masing. --}}
         @switch($surat->jenis)
             @case(\App\Enums\JenisSurat::DOMISILI)
-                <p>adalah benar warga Desa {{ $surat->desa->nama_desa }} dan yang bersangkutan benar-benar berdomisili/bertempat tinggal di alamat tersebut di atas sampai dengan surat keterangan ini diterbitkan. Surat keterangan domisili ini dibuat untuk keperluan: {{ $surat->keperluan }}.</p>
+                <p>adalah benar warga Desa {{ $surat->desa->nama_desa }} dan yang bersangkutan benar-benar berdomisili/bertempat tinggal di alamat tersebut di atas sampai dengan surat keterangan ini diterbitkan. Surat keterangan domisili ini dibuat untuk keperluan: {{ $surat->keperluan }}.@if($surat->keterangan) {{ $surat->keterangan }}@endif</p>
                 @break
 
             @case(\App\Enums\JenisSurat::USAHA)

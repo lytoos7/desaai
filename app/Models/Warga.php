@@ -23,6 +23,17 @@ class Warga extends Model
     public const STATUS_PINDAH = 'pindah';
     public const STATUS_MENINGGAL = 'meninggal';
 
+    /** Label Bahasa Indonesia untuk nilai status kependudukan. */
+    public static function labelStatus(?string $status): string
+    {
+        return match ($status) {
+            self::STATUS_AKTIF => 'Aktif',
+            self::STATUS_PINDAH => 'Pindah',
+            self::STATUS_MENINGGAL => 'Meninggal',
+            default => ucfirst((string) $status),
+        };
+    }
+
     protected function casts(): array
     {
         return [

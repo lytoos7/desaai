@@ -37,12 +37,18 @@ Route::middleware('auth')->group(function () {
     // desa lewat status aktif (lihat EnsureAccountActive), sehingga rute
     // verifikasi email bawaan Breeze dihapus.
 
+    // Konfirmasi & perubahan kata sandi hanya untuk akun aktif —
+    // akun yang belum disetujui operator tidak boleh masuk ke sini.
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
+        ->middleware('akun.aktif')
         ->name('password.confirm');
 
-    Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
+    Route::post('confirm-password', [ConfirmablePasswordController::class, 'store'])
+        ->middleware('akun.aktif');
 
-    Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+    Route::put('password', [PasswordController::class, 'update'])
+        ->middleware('akun.aktif')
+        ->name('password.update');
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');

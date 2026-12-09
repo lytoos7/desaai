@@ -50,12 +50,17 @@ class AsistenAiService
         $jenis = JenisSurat::tryFrom($data['jenis']) ?? JenisSurat::DOMISILI;
 
         if (! $this->modeDemo()) {
-            // Samarkan NIK sebelum data meninggalkan server.
+            // Samarkan NIK sebelum data meninggalkan server: kolom nik
+            // diganti placeholder, dan SEMUA teks bebas lain (nama,
+            // alamat, keperluan) disapu pola regex 16 digit — NIK bisa
+            // saja terselip di dalamnya walau kolom nik kosong.
             $nikAsli = $data['nik'] ?? null;
             $dataKirim = $data;
-            $dataKirim['nik'] = $nikAsli ? self::PLACEHOLDER_NIK : $data['nik'] ?? null;
-            if ($nikAsli && ! empty($dataKirim['keperluan'])) {
-                $dataKirim['keperluan'] = str_replace($nikAsli, self::PLACEHOLDER_NIK, $dataKirim['keperluan']);
+            $dataKirim['nik'] = $nikAsli ? self::PLACEHOLDER_NIK : null;
+            foreach (['nama', 'alamat', 'keperluan'] as $kolom) {
+                if (! empty($dataKirim[$kolom])) {
+                    $dataKirim[$kolom] = $this->samarkanNik((string) $dataKirim[$kolom]);
+                }
             }
 
             $prompt = sprintf(
@@ -103,9 +108,13 @@ class AsistenAiService
         if (! $this->modeDemo()) {
             $konteks = $this->konteksDesa($desa);
 
+            // Pertanyaan adalah teks bebas: sapu pola NIK 16 digit
+            // sebelum dikirim ke provider eksternal.
+            $pertanyaanAman = $this->samarkanNik($pertanyaan);
+
             $jawaban = $this->chat([
                 ['role' => 'system', 'content' => 'Kamu adalah asisten informasi layanan desa. Jawab hanya berdasarkan konteks berikut, dalam Bahasa Indonesia yang ramah dan ringkas. Bila informasi tidak ada di konteks, katakan warga dapat menghubungi kantor desa. Konteks: '.$konteks],
-                ['role' => 'user', 'content' => $pertanyaan],
+                ['role' => 'user', 'content' => $pertanyaanAman],
             ]);
 
             if ($jawaban !== null) {
@@ -116,6 +125,16 @@ class AsistenAiService
         }
 
         return ['teks' => $this->jawabanTemplat($pertanyaan, $desa, fallback: false), 'demo' => true, 'fallback' => false];
+    }
+
+    /**
+     * Ganti setiap rangkaian tepat 16 digit (pola NIK) di dalam teks
+     * dengan placeholder. Berbasis pola, bukan nilai kolom tertentu,
+     * sehingga NIK yang terselip di teks bebas mana pun ikut tersamar.
+     */
+    private function samarkanNik(string $teks): string
+    {
+        return preg_replace('/\b\d{16}\b/', self::PLACEHOLDER_NIK, $teks) ?? $teks;
     }
 
     private function konteksDesa(?Desa $desa): string

@@ -15,7 +15,7 @@ const LABEL_JENIS = {
 };
 const LABEL_STATUS = { diajukan: 'Diajukan', diproses: 'Diproses', selesai: 'Selesai', ditolak: 'Ditolak' };
 
-export default function Show({ surat, adalahStaf }) {
+export default function Show({ surat, adalahStaf, transisiStatus = [] }) {
     const { data, setData, patch, processing, errors } = useForm({
         status: surat.status,
         catatan_operator: surat.catatan_operator || '',
@@ -88,7 +88,17 @@ export default function Show({ surat, adalahStaf }) {
                         )}
                     </div>
 
-                    {adalahStaf && (
+                    {adalahStaf && transisiStatus.length === 0 && (
+                        <div className="rounded-lg bg-white p-6 shadow-sm">
+                            <h3 className="font-semibold text-gray-900">Proses Pengajuan</h3>
+                            <p className="mt-2 text-sm text-gray-600">
+                                Surat ini sudah berstatus akhir ({LABEL_STATUS[surat.status]}) dan
+                                tidak dapat diubah lagi.
+                            </p>
+                        </div>
+                    )}
+
+                    {adalahStaf && transisiStatus.length > 0 && (
                         <div className="rounded-lg bg-white p-6 shadow-sm">
                             <h3 className="font-semibold text-gray-900">Proses Pengajuan</h3>
                             <form
@@ -106,9 +116,12 @@ export default function Show({ surat, adalahStaf }) {
                                         onChange={(e) => setData('status', e.target.value)}
                                         className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
                                     >
-                                        {Object.entries(LABEL_STATUS).map(([value, label]) => (
-                                            <option key={value} value={value}>
-                                                {label}
+                                        <option value={surat.status}>
+                                            {LABEL_STATUS[surat.status]} (saat ini)
+                                        </option>
+                                        {transisiStatus.map((opsi) => (
+                                            <option key={opsi.value} value={opsi.value}>
+                                                {opsi.label}
                                             </option>
                                         ))}
                                     </select>

@@ -57,6 +57,11 @@ function PencariWarga({ onPilih, error }) {
                     <span>
                         <span className="font-medium">{terpilih.nama}</span>{' '}
                         <span className="text-gray-500">(NIK {terpilih.nik_samar})</span>
+                        {terpilih.status && terpilih.status !== 'aktif' && (
+                            <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                                {terpilih.label_status}
+                            </span>
+                        )}
                     </span>
                     <button type="button" onClick={ganti} className="font-medium text-emerald-700 hover:underline">
                         Ganti
@@ -84,6 +89,11 @@ function PencariWarga({ onPilih, error }) {
                                     >
                                         <span className="font-medium">{warga.nama}</span>{' '}
                                         <span className="text-gray-500">(NIK {warga.nik_samar})</span>
+                                        {warga.status && warga.status !== 'aktif' && (
+                                            <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                                                {warga.label_status}
+                                            </span>
+                                        )}
                                     </button>
                                 </li>
                             ))}

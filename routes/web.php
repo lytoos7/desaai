@@ -33,9 +33,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/menunggu-verifikasi', fn () => Inertia::render('Auth/MenungguVerifikasi'))
         ->name('menunggu-verifikasi');
 
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    // Halaman profil hanya untuk akun yang sudah disetujui: akun
+    // nonaktif ditahan di halaman menunggu verifikasi (akun.aktif).
+    Route::middleware('akun.aktif')->group(function () {
+        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    });
 });
 
 Route::middleware(['auth', 'akun.aktif'])->group(function () {

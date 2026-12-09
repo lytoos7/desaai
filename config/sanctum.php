@@ -50,7 +50,10 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Token API kedaluwarsa 7 hari (dalam menit) sejak diterbitkan —
+    // token yang bocor tidak berlaku selamanya. Pengguna cukup login
+    // ulang lewat POST /api/login untuk memperoleh token baru.
+    'expiration' => 60 * 24 * 7,
 
     /*
     |--------------------------------------------------------------------------

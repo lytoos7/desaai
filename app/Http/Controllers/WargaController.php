@@ -77,6 +77,13 @@ class WargaController extends Controller
     {
         $this->authorize('delete', $warga);
 
+        // Arsip surat resmi desa tidak boleh lenyap bersama data warga
+        // (relasi basis data juga restrictOnDelete). Warga yang sudah
+        // tidak tinggal/meninggal cukup diubah status kependudukannya.
+        if ($warga->surats()->exists()) {
+            return back()->with('error', 'Data warga tidak dapat dihapus karena masih memiliki arsip surat resmi desa. Bila warga sudah pindah atau meninggal, ubah status kependudukannya menjadi "pindah" atau "meninggal" — arsip suratnya tetap tersimpan.');
+        }
+
         $warga->delete();
 
         return back()->with('success', 'Data warga berhasil dihapus.');
@@ -91,10 +98,18 @@ class WargaController extends Controller
      */
     private function akunTersedia(User $aktor, ?Warga $wargaSaatIni = null): array
     {
+        // Kondisi "belum tertaut ATAU akun yang sedang tertaut" wajib
+        // satu kelompok di dalam ikatan desa_id: tanpa closure, presedensi
+        // AND/OR membuat orWhere lepas dari batas desa aktor.
         return User::query()
             ->where('desa_id', $aktor->desa_id)
-            ->whereDoesntHave('warga')
-            ->when($wargaSaatIni?->user_id, fn ($query, $userId) => $query->orWhere('id', $userId))
+            ->where(function ($query) use ($wargaSaatIni) {
+                $query->whereDoesntHave('warga');
+
+                if ($wargaSaatIni?->user_id) {
+                    $query->orWhere('id', $wargaSaatIni->user_id);
+                }
+            })
             ->orderBy('name')
             ->get(['id', 'name', 'email'])
             ->map(fn (User $user) => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email])

@@ -32,7 +32,14 @@ class SuratFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'status' => StatusSurat::SELESAI,
-            'nomor_surat' => '470/1/DOMISILI/I/2026',
+            // Nomor dibuat unik secara dinamis agar beberapa surat
+            // selesai dalam satu desa tidak melanggar constraint
+            // unique gabungan (desa_id, nomor_surat).
+            'nomor_surat' => sprintf(
+                '470/%03d/DOMISILI/I/%d',
+                fake()->unique()->numberBetween(1, 999),
+                now()->year,
+            ),
             'tanggal_selesai' => now(),
         ]);
     }

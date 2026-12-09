@@ -30,6 +30,10 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            // Akun factory adalah akun normal yang sudah disetujui
+            // (sesuai default basis data); tes akun nonaktif meneruskan
+            // ['aktif' => false] secara eksplisit.
+            'aktif' => true,
         ];
     }
 

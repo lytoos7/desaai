@@ -141,9 +141,27 @@ export default function Index({ jenisSurat, modeDemo, wargaSaya }) {
                             <PrimaryButton disabled={memuatDraf}>{memuatDraf ? 'Menyusun…' : 'Buat Draf'}</PrimaryButton>
                         </form>
                         {hasilDraf && (
-                            <div className="mt-4 rounded-md bg-gray-50 p-4">
-                                <p className="text-sm font-semibold text-gray-700">Hasil Draf {lencanaDemo(hasilDraf.demo)}{lencanaFallback(hasilDraf.fallback)}</p>
-                                <pre className="mt-2 whitespace-pre-wrap font-sans text-sm text-gray-800">{hasilDraf.teks}</pre>
+                            <div
+                                className={`mt-4 rounded-md p-4 ${
+                                    hasilDraf.galat
+                                        ? 'border border-red-200 bg-red-50'
+                                        : 'bg-gray-50'
+                                }`}
+                            >
+                                <p
+                                    className={`text-sm font-semibold ${
+                                        hasilDraf.galat ? 'text-red-700' : 'text-gray-700'
+                                    }`}
+                                >
+                                    {hasilDraf.galat ? 'Terjadi Kesalahan' : 'Hasil Draf'} {lencanaDemo(hasilDraf.demo)}{lencanaFallback(hasilDraf.fallback)}
+                                </p>
+                                <pre
+                                    className={`mt-2 whitespace-pre-wrap font-sans text-sm ${
+                                        hasilDraf.galat ? 'text-red-700' : 'text-gray-800'
+                                    }`}
+                                >
+                                    {hasilDraf.teks}
+                                </pre>
                             </div>
                         )}
                     </div>
@@ -168,9 +186,27 @@ export default function Index({ jenisSurat, modeDemo, wargaSaya }) {
                             <PrimaryButton disabled={memuatJawab}>{memuatJawab ? 'Menjawab…' : 'Tanya'}</PrimaryButton>
                         </form>
                         {jawaban && (
-                            <div className="mt-4 rounded-md bg-gray-50 p-4">
-                                <p className="text-sm font-semibold text-gray-700">Jawaban {lencanaDemo(jawaban.demo)}{lencanaFallback(jawaban.fallback)}</p>
-                                <p className="mt-2 whitespace-pre-line text-sm text-gray-800">{jawaban.teks}</p>
+                            <div
+                                className={`mt-4 rounded-md p-4 ${
+                                    jawaban.galat
+                                        ? 'border border-red-200 bg-red-50'
+                                        : 'bg-gray-50'
+                                }`}
+                            >
+                                <p
+                                    className={`text-sm font-semibold ${
+                                        jawaban.galat ? 'text-red-700' : 'text-gray-700'
+                                    }`}
+                                >
+                                    {jawaban.galat ? 'Terjadi Kesalahan' : 'Jawaban'} {lencanaDemo(jawaban.demo)}{lencanaFallback(jawaban.fallback)}
+                                </p>
+                                <p
+                                    className={`mt-2 whitespace-pre-line text-sm ${
+                                        jawaban.galat ? 'text-red-700' : 'text-gray-800'
+                                    }`}
+                                >
+                                    {jawaban.teks}
+                                </p>
                             </div>
                         )}
                     </div>

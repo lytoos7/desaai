@@ -21,7 +21,7 @@ export default function AuthenticatedLayout({ header, children }) {
         { href: route('dashboard'), label: 'Dashboard', aktif: route().current('dashboard'), tampil: true },
         { href: route('surat.index'), label: 'Layanan Surat', aktif: route().current('surat.*'), tampil: true },
         { href: route('pengaduan.index'), label: 'Pengaduan', aktif: route().current('pengaduan.*'), tampil: true },
-        { href: route('kelola.umkm.index'), label: 'UMKM Saya', aktif: route().current('kelola.umkm.*'), tampil: true },
+        { href: route('kelola.umkm.index'), label: adalahStaf ? 'Kelola UMKM' : 'UMKM Saya', aktif: route().current('kelola.umkm.*'), tampil: true },
         { href: route('warga.index'), label: 'Data Warga', aktif: route().current('warga.*'), tampil: adalahStaf },
         { href: route('kelola.berita.index'), label: 'Kelola Berita', aktif: route().current('kelola.berita.*'), tampil: adalahStaf },
         { href: route('pengguna.index'), label: 'Pengguna', aktif: route().current('pengguna.*'), tampil: adalahAdmin || roles.includes('operator') },

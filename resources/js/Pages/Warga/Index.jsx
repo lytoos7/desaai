@@ -52,6 +52,7 @@ export default function Index({ wargas, cari }) {
                                     <th className="px-4 py-3">RT/RW</th>
                                     <th className="px-4 py-3">Pekerjaan</th>
                                     <th className="px-4 py-3">Status</th>
+                                    <th className="px-4 py-3">Akun Tertaut</th>
                                     <th className="px-4 py-3"></th>
                                 </tr>
                             </thead>
@@ -65,6 +66,17 @@ export default function Index({ wargas, cari }) {
                                         </td>
                                         <td className="px-4 py-3">{warga.pekerjaan || '-'}</td>
                                         <td className="px-4 py-3">{warga.status}</td>
+                                        <td className="px-4 py-3">
+                                            {warga.user ? (
+                                                <span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+                                                    Tertaut: {warga.user.name}
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-500">
+                                                    Belum tertaut
+                                                </span>
+                                            )}
+                                        </td>
                                         <td className="whitespace-nowrap px-4 py-3 text-right">
                                             <Link
                                                 href={route('warga.edit', warga.id)}
@@ -78,7 +90,7 @@ export default function Index({ wargas, cari }) {
                                 ))}
                                 {wargas.data.length === 0 && (
                                     <tr>
-                                        <td colSpan="6" className="px-4 py-6 text-center text-gray-500">
+                                        <td colSpan="7" className="px-4 py-6 text-center text-gray-500">
                                             Tidak ada data warga.
                                         </td>
                                     </tr>

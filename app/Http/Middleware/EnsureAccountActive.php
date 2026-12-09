@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Enums\UserRole;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,10 +17,10 @@ class EnsureAccountActive
     {
         $user = $request->user();
 
-        if ($user
-            && ! $user->aktif
-            && ! $user->hasRole(UserRole::SUPER_ADMIN->value)
-        ) {
+        // Berlaku untuk SEMUA peran tanpa pengecualian — termasuk
+        // super_admin: akun yang dinonaktifkan harus benar-benar
+        // berhenti, bukan tetap bebas hanya karena perannya tertinggi.
+        if ($user && ! $user->aktif) {
             // Untuk API: tolak dengan JSON 403, bukan redirect halaman web.
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json([

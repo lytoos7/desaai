@@ -6,12 +6,14 @@ use App\Enums\JenisSurat;
 use App\Enums\StatusSurat;
 use App\Http\Requests\StoreSuratRequest;
 use App\Http\Requests\UpdateStatusSuratRequest;
+use App\Models\Desa;
 use App\Models\Surat;
 use App\Models\Warga;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -56,7 +58,6 @@ class SuratController extends Controller
             // Daftar warga TIDAK dimuat di muka (daftar penuh + NIK utuh
             // membebani halaman dan mengekspos data). Staf mencari warga
             // lewat endpoint cariWarga() yang mengembalikan NIK tersamar.
-            'daftarWarga' => [],
         ]);
     }
 
@@ -70,9 +71,12 @@ class SuratController extends Controller
 
         $kata = trim($request->string('q')->toString());
 
+        // Semua status kependudukan ditampilkan — termasuk pindah dan
+        // meninggal — karena surat tertentu (mis. Surat Kematian) justru
+        // dibuat untuk warga yang sudah tidak aktif. Status nonaktif
+        // diberi label jelas pada hasil agar staf tidak salah pilih.
         $hasil = Warga::query()
             ->where('desa_id', $request->user()->desa_id)
-            ->where('status', Warga::STATUS_AKTIF)
             ->when($kata !== '', function ($query) use ($kata) {
                 $query->where(function ($q) use ($kata) {
                     $q->where('nama', 'like', "%{$kata}%")
@@ -81,11 +85,13 @@ class SuratController extends Controller
             })
             ->orderBy('nama')
             ->limit(10)
-            ->get(['id', 'nama', 'nik'])
+            ->get(['id', 'nama', 'nik', 'status'])
             ->map(fn (Warga $warga) => [
                 'id' => $warga->id,
                 'nama' => $warga->nama,
                 'nik_samar' => $this->samarNik($warga->nik),
+                'status' => $warga->status,
+                'label_status' => Warga::labelStatus($warga->status),
             ]);
 
         return response()->json(['data' => $hasil]);
@@ -125,6 +131,14 @@ class SuratController extends Controller
         return Inertia::render('Surat/Show', [
             'surat' => $surat->load(['warga:id,nama,nik,alamat,rt,rw', 'pengaju:id,name', 'petugas:id,name']),
             'adalahStaf' => request()->user()->isStafDesa(),
+            // Opsi status pada formulir pemrosesan hanya memuat transisi
+            // yang sah dari status saat ini; status akhir (selesai/
+            // ditolak) tidak menawarkan perubahan apa pun.
+            'transisiStatus' => collect($surat->status->transisiBerikutnya())
+                ->reject(fn (StatusSurat $status) => $status === $surat->status)
+                ->map(fn (StatusSurat $status) => ['value' => $status->value, 'label' => $status->label()])
+                ->values()
+                ->all(),
         ]);
     }
 
@@ -133,7 +147,19 @@ class SuratController extends Controller
         $status = StatusSurat::from($request->validated('status'));
 
         DB::transaction(function () use ($request, $surat, $status) {
-            $surat->lockForUpdate()->first();
+            // Muat ulang SURAT TARGET dengan kunci baris di dalam transaksi.
+            // (lockForUpdate pada model route-binding tanpa whereKey akan
+            // mengunci baris pertama tabel — bukan surat yang diproses.)
+            $terkunci = Surat::query()->whereKey($surat->getKey())->lockForUpdate()->firstOrFail();
+
+            // Validasi transisi diulang di dalam transaksi terhadap status
+            // TERKINI, menutup celah TOCTOU antara validasi FormRequest
+            // dan penulisan (dua operator dapat memproses bersamaan).
+            if (! $terkunci->status->bolehPindahKe($status)) {
+                throw ValidationException::withMessages([
+                    'status' => "Status tidak dapat diubah dari {$terkunci->status->label()} menjadi {$status->label()}.",
+                ]);
+            }
 
             $data = [
                 'status' => $status,
@@ -142,11 +168,11 @@ class SuratController extends Controller
             ];
 
             if ($status === StatusSurat::SELESAI) {
-                $data['tanggal_selesai'] = $surat->tanggal_selesai ?? now();
-                $data['nomor_surat'] = $surat->nomor_surat ?? $this->buatNomorSurat($surat);
+                $data['tanggal_selesai'] = $terkunci->tanggal_selesai ?? now();
+                $data['nomor_surat'] = $terkunci->nomor_surat ?? $this->buatNomorSurat($terkunci);
             }
 
-            $surat->update($data);
+            $terkunci->update($data);
         });
 
         return back()->with('success', 'Status surat berhasil diperbarui.');
@@ -164,11 +190,16 @@ class SuratController extends Controller
 
     /**
      * Nomor surat: 470/<urut 3 digit>/<kode jenis>/<bulan romawi>/<tahun>.
-     * Urutan dihitung per desa per tahun berjalan; kolom nomor_surat
-     * memiliki constraint unique sebagai pengaman terakhir.
+     * Urutan dihitung per desa per tahun berjalan. Baris desa dikunci
+     * lebih dulu (di dalam transaksi pemanggil) agar dua penyelesaian
+     * surat bersamaan di desa yang sama tidak menghitung urutan yang
+     * sama; constraint unique gabungan (desa_id, nomor_surat) menjadi
+     * pengaman terakhir.
      */
     private function buatNomorSurat(Surat $surat): string
     {
+        Desa::query()->whereKey($surat->desa_id)->lockForUpdate()->first();
+
         $romawi = [1 => 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
         $tahun = now()->year;
         $bulan = $romawi[(int) now()->format('n')] ?? 'I';
@@ -182,7 +213,10 @@ class SuratController extends Controller
         do {
             $nomor = sprintf('470/%03d/%s/%s/%d', $urut, strtoupper($surat->jenis->value), $bulan, $tahun);
             $urut++;
-        } while (Surat::query()->where('nomor_surat', $nomor)->exists());
+        } while (Surat::query()
+            ->where('desa_id', $surat->desa_id)
+            ->where('nomor_surat', $nomor)
+            ->exists());
 
         return $nomor;
     }
