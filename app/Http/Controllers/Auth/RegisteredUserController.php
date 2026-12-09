@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Models\Desa;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -13,6 +15,7 @@ use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\Permission\Models\Role;
 
 class RegisteredUserController extends Controller
 {
@@ -26,6 +29,10 @@ class RegisteredUserController extends Controller
 
     /**
      * Handle an incoming registration request.
+     *
+     * Akun publik selalu terdaftar sebagai "warga" pada desa yang terpasang
+     * dan berstatus TIDAK aktif — operator desa meninjau dan mengaktifkan
+     * akun dari halaman Pengguna sebelum warga bisa memakai layanan.
      *
      * @throws ValidationException
      */
@@ -41,12 +48,19 @@ class RegisteredUserController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'desa_id' => Desa::query()->where('aktif', true)->first()?->id ?? Desa::query()->first()?->id,
+            'aktif' => false,
         ]);
+
+        // Pastikan role warga ada agar registrasi tidak gagal pada instalasi
+        // yang belum menjalankan RoleSeeder.
+        Role::firstOrCreate(['name' => UserRole::WARGA->value, 'guard_name' => 'web']);
+        $user->assignRole(UserRole::WARGA->value);
 
         event(new Registered($user));
 
         Auth::login($user);
 
-        return redirect(route('dashboard', absolute: false));
+        return redirect(route('menunggu-verifikasi', absolute: false));
     }
 }

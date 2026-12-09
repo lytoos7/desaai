@@ -2,8 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -16,7 +14,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(RoleSeeder::class);
-
+        $this->call([
+            RoleSeeder::class,
+            DesaSeeder::class,
+            UserSeeder::class,
+            WargaSeeder::class,
+            UmkmSeeder::class,
+            BeritaSeeder::class,
+        ]);
     }
 }

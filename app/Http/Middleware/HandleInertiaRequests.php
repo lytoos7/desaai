@@ -25,14 +25,33 @@ class HandleInertiaRequests extends Middleware
     /**
      * Define the props that are shared by default.
      *
+     * Hanya field aman yang dibagikan ke frontend — jangan pernah melempar
+     * objek User utuh (berisiko membocorkan kolom sensitif di masa depan).
+     *
      * @return array<string, mixed>
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'aktif' => (bool) $user->aktif,
+                    'roles' => $user->getRoleNames()->values()->all(),
+                    'desa' => $user->desa ? [
+                        'id' => $user->desa->id,
+                        'nama_desa' => $user->desa->nama_desa,
+                    ] : null,
+                ] : null,
+            ],
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
             ],
         ];
     }

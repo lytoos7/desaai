@@ -1,58 +1,124 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# DesaAI
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**DesaAI** adalah aplikasi layanan desa digital untuk **satu desa per instalasi**: kependudukan, pengajuan surat online, pengaduan warga, direktori UMKM, berita desa, dan asisten AI — dalam satu aplikasi web berbasis Laravel 13 + Inertia (React).
 
-## About Laravel
+Satu lisensi berlaku untuk satu pembeli dan satu desa/deployment. Lihat [LICENSE](LICENSE).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Halaman publik desa** — profil desa, berita/pengumuman terbaru, dan direktori UMKM yang bisa dibuka pengunjung tanpa login.
+- **Kependudukan (Data Warga)** — CRUD data warga (nama, NIK, nomor KK, tanggal lahir, alamat, RT/RW, dusun, agama, status perkawinan, pekerjaan, status kependudukan). Hanya staf kantor desa yang dapat mengakses data ini.
+- **Layanan Surat** — warga mengajukan surat (domisili, usaha, tidak mampu, kelahiran, kematian, pengantar KTP, pengantar KK); operator memproses status *diajukan → diproses → selesai/ditolak*; surat yang selesai mendapat nomor surat otomatis dan dapat **dicetak** (tampilan cetak resmi berkop desa, siap print / simpan PDF dari browser).
+- **Pengaduan Warga** — warga mengirim pengaduan berkategori, operator menanggapi dan mengubah statusnya; warga memantau pengaduannya sendiri.
+- **Direktori UMKM** — warga mendaftarkan usahanya; usaha aktif tampil di halaman publik.
+- **Berita Desa** — staf menulis dan menerbitkan berita/pengumuman desa.
+- **Asisten AI** — (1) *Asisten Surat*: menyusun draf badan surat dari data terstruktur; (2) *Tanya Info Layanan*: menjawab pertanyaan layanan berdasarkan konteks data desa. Provider-agnostic lewat endpoint chat-completions yang diatur `.env`; **tanpa API key, asisten berjalan dalam Mode Demo** berbasis templat lokal dan selalu dilabeli jelas sebagai demo.
+- **Dashboard per peran** — statistik untuk staf (total warga, surat per status, pengaduan terbuka, akun menunggu verifikasi) dan ringkasan pribadi untuk warga.
+- **Manajemen pengguna** — admin desa mengaktifkan akun pendaftar baru dan mengatur peran pengguna.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Peran Pengguna
 
-## Learning Laravel
+Sebelas peran didefinisikan di `app/Enums/UserRole.php` dan dibuat oleh `RoleSeeder`:
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+| Peran | Hak utama |
+|---|---|
+| `super_admin` | Semua hak, termasuk pengaturan tertinggi |
+| `admin_desa` | Mengelola pengguna, profil desa, dan seluruh layanan |
+| `kepala_desa` | Staf desa + mengubah profil desa |
+| `sekretaris` | Staf desa (data warga, surat, pengaduan, berita, UMKM) |
+| `operator` | Staf desa (data warga, surat, pengaduan, berita, UMKM) |
+| `rt`, `rw` | Peran komunitas (label peran; hak layanan sama seperti warga aktif) |
+| `petani`, `nelayan`, `umkm` | Peran mata pencaharian (label peran; hak layanan warga + mengelola UMKM miliknya) |
+| `warga` | Mengajukan surat, mengirim pengaduan, mendaftarkan UMKM |
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Hak "staf desa" (mengelola data warga, memproses surat, menanggapi pengaduan, mengelola berita) berlaku untuk `super_admin`, `admin_desa`, `kepala_desa`, `sekretaris`, dan `operator`, ditegakkan lewat Policy Laravel dan middleware role Spatie Permission.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Alur Akun Warga
 
-## Agentic Development
+1. Warga mendaftar lewat halaman **Daftar** — akun otomatis berperan `warga` pada desa yang terpasang dan berstatus **tidak aktif**.
+2. Operator/admin membuka menu **Pengguna**, memeriksa pendaftar, lalu mengaktifkan akunnya.
+3. Akun yang belum aktif hanya dapat membuka halaman "Menunggu Verifikasi" (ditegakkan middleware `akun.aktif`).
+4. Agar warga dapat mengajukan surat atas namanya, operator menghubungkan akun warga dengan data kependudukannya (kolom `user_id` pada data warga) melalui pengelolaan data desa.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Persyaratan
+
+- PHP 8.3+ dengan ekstensi umum Laravel (mbstring, xml, curl, sqlite/mysql)
+- Composer 2
+- Node.js 20+ dan npm (untuk membangun aset frontend)
+- Database SQLite (bawaan) atau MySQL/MariaDB
+
+## Instalasi
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/lytoos7/desaai.git
+cd desaai
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+npm run build
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Seeder membuat satu desa contoh (fiktif) beserta data contoh. Setelah login sebagai admin, ganti data desa lewat menu **Profil Desa** dan hapus/ganti akun demo sebelum dipakai sungguhan.
 
-## Contributing
+### Akun Demo (hasil seeder)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Semua akun demo memakai kata sandi **`password`** — wajib diganti/dihapus di produksi.
 
-## Code of Conduct
+| Email | Peran |
+|---|---|
+| `admin@desaai.id` | Super Admin |
+| `operator@desaai.id` | Operator Desa |
+| `kades@desaai.id` | Kepala Desa |
+| `warga@desaai.id` | Warga (terhubung ke data warga contoh "Budi Santoso") |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Data warga, UMKM, dan berita hasil seeder adalah **data fiktif untuk demonstrasi**, bukan data orang sungguhan.
 
-## Security Vulnerabilities
+## Konfigurasi
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Asisten AI (`.env`)
 
-## License
+```dotenv
+AI_API_URL=https://openrouter.ai/api/v1/chat/completions
+AI_API_KEY=
+AI_MODEL=openai/gpt-4o-mini
+AI_TIMEOUT=20
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- Endpoint harus kompatibel format *chat completions* OpenAI (mis. OpenRouter, atau endpoint kompatibel Gemini).
+- Kosongkan `AI_API_KEY` untuk **Mode Demo**: jawaban dibuat dari templat lokal dan selalu dilabeli "Mode Demo".
+- Bila provider gagal dihubungi/timeout, asisten otomatis jatuh ke templat lokal yang sama.
+- Pemanggilan AI dibatasi 10 permintaan per menit per pengguna.
+
+### Produksi
+
+Ikuti panduan di `.env.example` (bagian "Panduan Produksi"): `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` sesuai domain, mailer SMTP, lalu `php artisan config:cache && php artisan route:cache`. Gunakan MySQL/MariaDB untuk beban sungguhan.
+
+### API (Sanctum)
+
+Endpoint JSON tersedia untuk integrasi, diamankan token Sanctum:
+
+- `GET /api/user` — profil aman pengguna pemilik token.
+- `POST /api/asisten/draf-surat` — draf surat (respons `ApiResponse`).
+- `POST /api/asisten/tanya` — tanya info layanan.
+
+## Pengujian
+
+```bash
+php artisan test
+```
+
+Cakupan tes fitur: registrasi & role default warga, penahanan akun nonaktif, RBAC (warga tidak dapat mengakses data kependudukan/surat orang lain/halaman admin), alur surat sampai cetak, pengaduan & tanggapan, halaman publik (draf berita dan UMKM nonaktif tidak tampil), serta Mode Demo asisten AI.
+
+## Batasan Jujur
+
+- Satu instalasi melayani **satu desa**. Seluruh data domain membawa `desa_id` sebagai fondasi, tetapi fitur multi-desa/tenant belum diaktifkan.
+- Pencetakan surat menggunakan dialog print browser (Simpan sebagai PDF); belum ada generator PDF server-side.
+- Peran `rt`, `rw`, `petani`, `nelayan`, `umkm` saat ini adalah label peran dengan hak setara warga aktif (kecuali pengelolaan UMKM milik sendiri); belum ada hak khusus per peran tersebut.
+- Asisten AI bergantung pada provider eksternal bila `AI_API_KEY` diisi; kualitas jawaban mengikuti model yang dipilih pembeli.
+
+## Lisensi
+
+DesaAI dilisensikan dengan **DesaAI Commercial License** (lisensi komersial Lytoos per-pembeli) — lihat berkas [LICENSE](LICENSE). Komponen pihak ketiga (Laravel dan paket pendampingnya) tetap tunduk pada lisensi sumber terbukanya masing-masing.

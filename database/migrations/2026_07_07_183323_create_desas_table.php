@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('desas', function (Blueprint $table) {
-            $table->uuid('id')->primary();
+            $table->id();
 
             $table->string('kode_desa')->unique();
 
@@ -31,6 +31,14 @@ return new class extends Migration
             $table->string('email')->nullable();
 
             $table->string('logo')->nullable();
+
+            $table->string('alamat')->nullable();
+
+            $table->string('nama_kepala_desa')->nullable();
+
+            $table->string('website')->nullable();
+
+            $table->text('deskripsi')->nullable();
 
             $table->boolean('aktif')->default(true);
 

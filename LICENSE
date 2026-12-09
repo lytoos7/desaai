@@ -1,0 +1,43 @@
+DesaAI Commercial License
+Version 1.0, December 2026
+Copyright (c) 2026 Lytoos. All rights reserved.
+
+By purchasing, downloading, or using DesaAI (the "Software"), you agree to
+the terms of this license.
+
+WHAT YOU MAY DO
+
+1. Use the Software to run the digital village service application for one
+   (1) village / one (1) deployment, including operating it as a public
+   service for that village's residents. White-label rebranding of the
+   interface, village identity, and printed letters for that one deployment
+   is included.
+2. Use, publish, and charge for the OUTPUT produced with the Software
+   (printed official letters, village news, UMKM directory listings, and
+   services you deliver on top of it) without owing Lytoos any royalty.
+3. Modify the Software for your own use within that one deployment.
+
+WHAT YOU MAY NOT DO
+
+1. Redistribute, resell, sublicense, rent, or share the Software's source
+   code, in original or modified form, whether free or paid, including as
+   part of a template, starter kit, course, or repository. Selling your
+   installation/operation services to a village is fine; handing over the
+   source code is not.
+2. Use the Software for more than one village or deployment per license.
+   Each additional village or deployment requires its own license.
+3. Remove or alter copyright or license notices in the Software.
+
+OTHER TERMS
+
+- One license covers one buyer (individual or company) and one village
+  deployment.
+- The Software is provided "AS IS", without warranty of any kind, express or
+  implied, including fitness for a particular purpose and non-infringement.
+  In no event shall Lytoos be liable for any claim, damages, or other
+  liability arising from the use of the Software.
+- Third-party components bundled with the Software (Laravel framework and
+  its companion packages) keep their own respective open-source licenses;
+  this license covers the DesaAI application code written by Lytoos.
+
+Questions about licensing or multi-village use: contact Lytoos.

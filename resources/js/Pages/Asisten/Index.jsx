@@ -1,0 +1,157 @@
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import InputLabel from '@/Components/InputLabel';
+import PrimaryButton from '@/Components/PrimaryButton';
+import TextInput from '@/Components/TextInput';
+import { Head } from '@inertiajs/react';
+import axios from 'axios';
+import { useState } from 'react';
+
+export default function Index({ jenisSurat, modeDemo, wargaSaya }) {
+    const [draf, setDraf] = useState({
+        jenis: 'domisili',
+        nama: wargaSaya?.nama || '',
+        nik: wargaSaya?.nik || '',
+        alamat: wargaSaya?.alamat || '',
+        keperluan: '',
+    });
+    const [hasilDraf, setHasilDraf] = useState(null);
+    const [memuatDraf, setMemuatDraf] = useState(false);
+
+    const [pertanyaan, setPertanyaan] = useState('');
+    const [jawaban, setJawaban] = useState(null);
+    const [memuatJawab, setMemuatJawab] = useState(false);
+
+    const buatDraf = async (e) => {
+        e.preventDefault();
+        setMemuatDraf(true);
+        try {
+            const response = await axios.post(route('asisten.draf'), draf);
+            setHasilDraf(response.data.data);
+        } catch {
+            setHasilDraf({ teks: 'Terjadi kesalahan saat membuat draf. Silakan coba lagi.', demo: modeDemo });
+        } finally {
+            setMemuatDraf(false);
+        }
+    };
+
+    const tanya = async (e) => {
+        e.preventDefault();
+        setMemuatJawab(true);
+        try {
+            const response = await axios.post(route('asisten.tanya'), { pertanyaan });
+            setJawaban(response.data.data);
+        } catch {
+            setJawaban({ teks: 'Terjadi kesalahan saat menjawab. Silakan coba lagi.', demo: modeDemo });
+        } finally {
+            setMemuatJawab(false);
+        }
+    };
+
+    const lencanaDemo = (demo) =>
+        demo ? (
+            <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Mode Demo</span>
+        ) : null;
+
+    return (
+        <AuthenticatedLayout header={<h2 className="text-xl font-semibold text-gray-800">Asisten AI Desa</h2>}>
+            <Head title="Asisten AI" />
+            <div className="py-8">
+                <div className="mx-auto grid max-w-7xl gap-6 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
+                    <div className="rounded-lg bg-white p-6 shadow-sm">
+                        <h3 className="font-semibold text-gray-900">Asisten Draf Surat {lencanaDemo(modeDemo)}</h3>
+                        <p className="mt-1 text-sm text-gray-500">
+                            Susun draf badan surat keterangan dari data terstruktur, lalu salin ke pengajuan surat.
+                        </p>
+                        <form onSubmit={buatDraf} className="mt-4 space-y-4">
+                            <div>
+                                <InputLabel htmlFor="jenis" value="Jenis Surat" />
+                                <select
+                                    id="jenis"
+                                    value={draf.jenis}
+                                    onChange={(e) => setDraf({ ...draf, jenis: e.target.value })}
+                                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
+                                >
+                                    {Object.entries(jenisSurat).map(([value, label]) => (
+                                        <option key={value} value={value}>
+                                            {label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <InputLabel htmlFor="nama" value="Nama Warga" />
+                                <TextInput
+                                    id="nama"
+                                    value={draf.nama}
+                                    onChange={(e) => setDraf({ ...draf, nama: e.target.value })}
+                                    className="mt-1 block w-full"
+                                />
+                            </div>
+                            <div>
+                                <InputLabel htmlFor="nik" value="NIK" />
+                                <TextInput
+                                    id="nik"
+                                    value={draf.nik}
+                                    onChange={(e) => setDraf({ ...draf, nik: e.target.value })}
+                                    className="mt-1 block w-full"
+                                />
+                            </div>
+                            <div>
+                                <InputLabel htmlFor="alamat" value="Alamat" />
+                                <TextInput
+                                    id="alamat"
+                                    value={draf.alamat}
+                                    onChange={(e) => setDraf({ ...draf, alamat: e.target.value })}
+                                    className="mt-1 block w-full"
+                                />
+                            </div>
+                            <div>
+                                <InputLabel htmlFor="keperluan" value="Keperluan" />
+                                <TextInput
+                                    id="keperluan"
+                                    value={draf.keperluan}
+                                    onChange={(e) => setDraf({ ...draf, keperluan: e.target.value })}
+                                    className="mt-1 block w-full"
+                                />
+                            </div>
+                            <PrimaryButton disabled={memuatDraf}>{memuatDraf ? 'Menyusun…' : 'Buat Draf'}</PrimaryButton>
+                        </form>
+                        {hasilDraf && (
+                            <div className="mt-4 rounded-md bg-gray-50 p-4">
+                                <p className="text-sm font-semibold text-gray-700">Hasil Draf {lencanaDemo(hasilDraf.demo)}</p>
+                                <pre className="mt-2 whitespace-pre-wrap font-sans text-sm text-gray-800">{hasilDraf.teks}</pre>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="rounded-lg bg-white p-6 shadow-sm">
+                        <h3 className="font-semibold text-gray-900">Tanya Info Layanan {lencanaDemo(modeDemo)}</h3>
+                        <p className="mt-1 text-sm text-gray-500">
+                            Bertanya seputar layanan desa: pengajuan surat, pengaduan, UMKM, dan pendaftaran akun.
+                        </p>
+                        <form onSubmit={tanya} className="mt-4 space-y-4">
+                            <div>
+                                <InputLabel htmlFor="pertanyaan" value="Pertanyaan" />
+                                <textarea
+                                    id="pertanyaan"
+                                    value={pertanyaan}
+                                    onChange={(e) => setPertanyaan(e.target.value)}
+                                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
+                                    rows="3"
+                                    placeholder="cth. Bagaimana cara mengajukan surat domisili?"
+                                />
+                            </div>
+                            <PrimaryButton disabled={memuatJawab}>{memuatJawab ? 'Menjawab…' : 'Tanya'}</PrimaryButton>
+                        </form>
+                        {jawaban && (
+                            <div className="mt-4 rounded-md bg-gray-50 p-4">
+                                <p className="text-sm font-semibold text-gray-700">Jawaban {lencanaDemo(jawaban.demo)}</p>
+                                <p className="mt-2 whitespace-pre-line text-sm text-gray-800">{jawaban.teks}</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </AuthenticatedLayout>
+    );
+}

@@ -2,22 +2,30 @@
 
 namespace App\Helpers;
 
+use Illuminate\Http\JsonResponse;
+
 class ApiResponse
 {
-    public static function success($data = null, string $message = 'Success', int $code = 200)
+    public static function success($data = null, string $message = 'Berhasil', int $code = 200): JsonResponse
     {
         return response()->json([
             'success' => true,
             'message' => $message,
-            'data' => $data
+            'data' => $data,
         ], $code);
     }
 
-    public static function error(string $message = 'Error', int $code = 400)
+    public static function error(string $message = 'Terjadi kesalahan', int $code = 400, ?array $errors = null): JsonResponse
     {
-        return response()->json([
+        $payload = [
             'success' => false,
-            'message' => $message
-        ], $code);
+            'message' => $message,
+        ];
+
+        if ($errors !== null) {
+            $payload['errors'] = $errors;
+        }
+
+        return response()->json($payload, $code);
     }
 }
