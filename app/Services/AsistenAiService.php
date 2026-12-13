@@ -163,7 +163,15 @@ class AsistenAiService
      */
     private function bersihkanDelimiter(string $teks): string
     {
-        return preg_replace('/<\s*\/?\s*(?:data_warga|pertanyaan)\s*>/i', '', $teks) ?? $teks;
+        // Diulang hingga stabil: satu lintasan dapat direkonstruksi
+        // lewat tag bersarang, mis. </data_</data_warga>warga>
+        // menjadi </data_warga> sesudah lintasan pertama.
+        do {
+            $sebelum = $teks;
+            $teks = preg_replace('/<\s*\/?\s*(?:data_warga|pertanyaan)\s*>/i', '', $teks) ?? $teks;
+        } while ($teks !== $sebelum);
+
+        return $teks;
     }
 
     private function samarkanNik(string $teks): string

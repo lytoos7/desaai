@@ -56,6 +56,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trusted Proxies
+    |--------------------------------------------------------------------------
+    |
+    | Di belakang reverse proxy (Nginx/Cloudflare/load balancer), isi
+    | TRUSTED_PROXIES di .env (daftar IP/CIDR dipisah koma, atau *
+    | bila proxy tepercaya penuh) agar IP klien asli dan skema HTTPS
+    | dari X-Forwarded-For/X-Forwarded-Proto terbaca. Kosong = tidak
+    | percaya proxy mana pun. Dibaca lewat config() (bukan env()
+    | langsung di bootstrap) agar tetap hidup sesudah config:cache.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

@@ -23,23 +23,17 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'akun.aktif' => \App\Http\Middleware\EnsureAccountActive::class,
-            // Penegakan abilities token Sanctum (ability:asisten:gunakan
+            // Penegakan abilities token Sanctum (ability:asisten.gunakan
             // dsb. di routes/api.php) — tanpa alias ini abilities token
             // hanya dekoratif.
             'ability' => \Laravel\Sanctum\Http\Middleware\CheckForAnyAbility::class,
             'abilities' => \Laravel\Sanctum\Http\Middleware\CheckAbilities::class,
         ]);
 
-        // Di belakang reverse proxy (Nginx/Cloudflare/load balancer),
-        // isi TRUSTED_PROXIES di .env (daftar IP/CIDR dipisah koma,
-        // atau * bila proxy tepercaya penuh) agar IP klien asli
-        // terbaca untuk throttle. Kosong = tidak percaya proxy mana pun.
-        $trustedProxies = trim((string) env('TRUSTED_PROXIES', ''));
-        if ($trustedProxies !== '') {
-            $middleware->trustProxies(at: $trustedProxies === '*'
-                ? '*'
-                : array_map('trim', explode(',', $trustedProxies)));
-        }
+        // Trusted proxies didaftarkan di AppServiceProvider::boot()
+        // dari config('app.trusted_proxies'): env() langsung di sini
+        // mati sesudah `php artisan config:cache` karena .env tidak
+        // lagi dimuat saat runtime.
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

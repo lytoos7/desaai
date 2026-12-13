@@ -28,10 +28,15 @@ class LikeAman
         $aman = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $kata);
         $pola = "%{$aman}%";
 
-        $query->where(function (Builder $q) use ($kolom, $pola) {
+        // LIKE PostgreSQL sensitif huruf besar/kecil (beda dengan
+        // SQLite/MySQL), jadi di sana pakai ILIKE agar pencarian
+        // "budi" tetap menemukan "Budi".
+        $operator = $query->getConnection()->getDriverName() === 'pgsql' ? 'ILIKE' : 'LIKE';
+
+        $query->where(function (Builder $q) use ($kolom, $pola, $operator) {
             foreach ($kolom as $i => $namaKolom) {
                 $metode = $i === 0 ? 'whereRaw' : 'orWhereRaw';
-                $q->{$metode}("{$namaKolom} LIKE ? ESCAPE '!'", [$pola]);
+                $q->{$metode}("{$namaKolom} {$operator} ? ESCAPE '!'", [$pola]);
             }
         });
     }

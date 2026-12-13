@@ -36,10 +36,15 @@ export default function Index({ jenisSurat, modeDemo, wargaSaya }) {
                 area.style.position = 'fixed';
                 area.style.opacity = '0';
                 document.body.appendChild(area);
-                area.select();
-                const berhasil = document.execCommand('copy');
-                document.body.removeChild(area);
-                if (!berhasil) throw new Error('salin gagal');
+                try {
+                    area.select();
+                    const berhasil = document.execCommand('copy');
+                    if (!berhasil) throw new Error('salin gagal');
+                } finally {
+                    // Elemen bantu tidak boleh tertinggal di DOM,
+                    // termasuk bila execCommand melempar galat.
+                    document.body.removeChild(area);
+                }
             }
             setTersalin(true);
             setTimeout(() => setTersalin(false), 2000);
@@ -54,6 +59,8 @@ export default function Index({ jenisSurat, modeDemo, wargaSaya }) {
 
     const buatDraf = async (e) => {
         e.preventDefault();
+        setGagalSalin(false);
+        setTersalin(false);
         setMemuatDraf(true);
         try {
             const response = await axios.post(route('asisten.draf'), draf);
