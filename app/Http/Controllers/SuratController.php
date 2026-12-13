@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\JenisSurat;
+use App\Helpers\LikeAman;
 use App\Enums\StatusSurat;
 use App\Http\Requests\StoreSuratRequest;
 use App\Http\Requests\UpdateStatusSuratRequest;
@@ -77,13 +78,9 @@ class SuratController extends Controller
         $hasil = Warga::query()
             ->where('desa_id', $request->user()->desa_id)
             ->when($kata !== '', function ($query) use ($kata) {
-                // Escape wildcard LIKE agar "%"/"_" dari pengguna
-                // diperlakukan sebagai karakter biasa.
-                $aman = addcslashes($kata, '%_\\');
-                $query->where(function ($q) use ($aman) {
-                    $q->where('nama', 'like', "%{$aman}%")
-                        ->orWhere('nik', 'like', "%{$aman}%");
-                });
+                // Wildcard LIKE dari pengguna diperlakukan sebagai
+                // karakter biasa (escape eksplisit lintas database).
+                LikeAman::cari($query, ['nama', 'nik'], $kata);
             })
             ->orderBy('nama')
             ->limit(10)

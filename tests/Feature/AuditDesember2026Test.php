@@ -206,7 +206,7 @@ class AuditDesember2026Test extends TestCase
         $token = $this->wargaUser->tokens()->firstOrFail();
         $this->assertNotNull($token->expires_at);
         $this->assertTrue($token->expires_at->isAfter(now()->addDays(89)));
-        $this->assertSame(['asisten:gunakan', 'profil:baca'], $token->abilities);
+        $this->assertSame(['asisten.gunakan', 'profil.baca'], $token->abilities);
     }
 
     // ---- A: format cetak surat resmi ----

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Desa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -18,6 +19,10 @@ class RegistrationTest extends TestCase
 
     public function test_new_users_can_register(): void
     {
+        // Registrasi publik mensyaratkan tepat satu desa aktif
+        // terpasang (lihat AuditPutaranKeduaTest untuk penolakannya).
+        Desa::factory()->create(['aktif' => true]);
+
         $response = $this->post('/register', [
             'name' => 'Test User',
             'email' => 'test@example.com',

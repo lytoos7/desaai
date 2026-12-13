@@ -3,43 +3,82 @@
 <head>
     <meta charset="utf-8">
     @php
-        // Surat selesai dirender dari snapshot arsip bila ada, agar
-        // perubahan data sesudahnya tidak mengubah surat resmi.
-        // Surat lama tanpa snapshot memakai data live (fallback).
-        $snap = $surat->snapshot;
-        $desa = $snap['desa'] ?? null;
-        $warga = $snap['warga'] ?? null;
-        $namaDesa = $desa['nama_desa'] ?? $surat->desa->nama_desa;
-        $kecamatan = $desa['kecamatan'] ?? $surat->desa->kecamatan;
-        $kabupaten = $desa['kabupaten'] ?? $surat->desa->kabupaten;
-        $provinsi = $desa['provinsi'] ?? $surat->desa->provinsi;
-        $kodePos = $desa['kode_pos'] ?? $surat->desa->kode_pos;
-        $alamatKantor = $desa['alamat'] ?? $surat->desa->alamat;
-        $telepon = $desa['telepon'] ?? $surat->desa->telepon;
-        $email = $desa['email'] ?? $surat->desa->email;
-        $website = $desa['website'] ?? $surat->desa->website;
-        $logo = $desa['logo'] ?? $surat->desa->logo;
-        $namaKades = $desa['nama_kepala_desa'] ?? $surat->desa->nama_kepala_desa;
-        $nipKades = $desa['nip_kepala_desa'] ?? $surat->desa->nip_kepala_desa;
+        // Surat selesai dirender MURNI dari snapshot arsip bila ada:
+        // kolom yang saat terbit kosong (null) harus tetap kosong di
+        // cetakan ulang, TIDAK boleh terisi data live kemudian hari
+        // (mis. NIP kepala desa baru pada surat kepala desa lama).
+        // Jalur legacy (surat lama tanpa snapshot) memakai data live.
+        $snap = is_array($surat->snapshot) ? $surat->snapshot : null;
+        if ($snap !== null) {
+            $desa = $snap['desa'] ?? [];
+            $warga = $snap['warga'] ?? [];
+            $namaDesa = $desa['nama_desa'] ?? null;
+            $kecamatan = $desa['kecamatan'] ?? null;
+            $kabupaten = $desa['kabupaten'] ?? null;
+            $provinsi = $desa['provinsi'] ?? null;
+            $kodePos = $desa['kode_pos'] ?? null;
+            $alamatKantor = $desa['alamat'] ?? null;
+            $telepon = $desa['telepon'] ?? null;
+            $email = $desa['email'] ?? null;
+            $website = $desa['website'] ?? null;
+            $logo = $desa['logo'] ?? null;
+            $namaKades = $desa['nama_kepala_desa'] ?? null;
+            $nipKades = $desa['nip_kepala_desa'] ?? null;
 
-        $namaWarga = $warga['nama'] ?? $surat->warga->nama;
-        $nikWarga = $warga['nik'] ?? $surat->warga->nik;
-        $kkWarga = $warga['nomor_kk'] ?? $surat->warga->nomor_kk;
-        $tempatLahir = $warga['tempat_lahir'] ?? $surat->warga->tempat_lahir;
-        $tanggalLahir = $warga['tanggal_lahir'] ?? $surat->warga->tanggal_lahir;
-        $jenisKelamin = ($warga['jenis_kelamin'] ?? $surat->warga->jenis_kelamin) === 'perempuan' ? 'Perempuan' : 'Laki-laki';
-        $agama = $warga['agama'] ?? $surat->warga->agama;
-        $statusKawin = $warga['status_perkawinan'] ?? $surat->warga->status_perkawinan;
-        $pekerjaan = $warga['pekerjaan'] ?? $surat->warga->pekerjaan;
-        $alamatWarga = $warga['alamat'] ?? $surat->warga->alamat;
-        $rt = $warga['rt'] ?? $surat->warga->rt;
-        $rw = $warga['rw'] ?? $surat->warga->rw;
-        $dusun = $warga['dusun'] ?? $surat->warga->dusun;
+            $namaWarga = $warga['nama'] ?? null;
+            $nikWarga = $warga['nik'] ?? null;
+            $kkWarga = $warga['nomor_kk'] ?? null;
+            $tempatLahir = $warga['tempat_lahir'] ?? null;
+            $tanggalLahir = $warga['tanggal_lahir'] ?? null;
+            $jenisKelaminMentah = $warga['jenis_kelamin'] ?? null;
+            $agama = $warga['agama'] ?? null;
+            $statusKawin = $warga['status_perkawinan'] ?? null;
+            $pekerjaan = $warga['pekerjaan'] ?? null;
+            $alamatWarga = $warga['alamat'] ?? null;
+            $rt = $warga['rt'] ?? null;
+            $rw = $warga['rw'] ?? null;
+            $dusun = $warga['dusun'] ?? null;
 
-        $keperluan = $snap['keperluan'] ?? $surat->keperluan;
-        $keterangan = $snap['keterangan'] ?? $surat->keterangan;
-        $nomorSurat = $snap['nomor_surat'] ?? $surat->nomor_surat;
-        $tanggalSurat = $snap['tanggal_selesai'] ?? $surat->tanggal_selesai ?? now();
+            $keperluan = $snap['keperluan'] ?? null;
+            $keterangan = $snap['keterangan'] ?? null;
+            $nomorSurat = $snap['nomor_surat'] ?? null;
+            $tanggalSurat = $snap['tanggal_selesai'] ?? now();
+        } else {
+            $namaDesa = $surat->desa->nama_desa;
+            $kecamatan = $surat->desa->kecamatan;
+            $kabupaten = $surat->desa->kabupaten;
+            $provinsi = $surat->desa->provinsi;
+            $kodePos = $surat->desa->kode_pos;
+            $alamatKantor = $surat->desa->alamat;
+            $telepon = $surat->desa->telepon;
+            $email = $surat->desa->email;
+            $website = $surat->desa->website;
+            $logo = $surat->desa->logo;
+            $namaKades = $surat->desa->nama_kepala_desa;
+            $nipKades = $surat->desa->nip_kepala_desa;
+
+            $namaWarga = $surat->warga->nama;
+            $nikWarga = $surat->warga->nik;
+            $kkWarga = $surat->warga->nomor_kk;
+            $tempatLahir = $surat->warga->tempat_lahir;
+            $tanggalLahir = $surat->warga->tanggal_lahir;
+            $jenisKelaminMentah = $surat->warga->jenis_kelamin;
+            $agama = $surat->warga->agama;
+            $statusKawin = $surat->warga->status_perkawinan;
+            $pekerjaan = $surat->warga->pekerjaan;
+            $alamatWarga = $surat->warga->alamat;
+            $rt = $surat->warga->rt;
+            $rw = $surat->warga->rw;
+            $dusun = $surat->warga->dusun;
+
+            $keperluan = $surat->keperluan;
+            $keterangan = $surat->keterangan;
+            $nomorSurat = $surat->nomor_surat;
+            $tanggalSurat = $surat->tanggal_selesai ?? now();
+        }
+        $jenisKelamin = $jenisKelaminMentah === 'perempuan'
+            ? 'Perempuan'
+            : ($jenisKelaminMentah ? 'Laki-laki' : '-');
 
         $alamatLengkapWarga = collect([
             $alamatWarga,
@@ -85,6 +124,8 @@
             padding-bottom: 8px;
             min-height: 92px;
         }
+        /* Ruang simetris agar teks kop panjang tidak menabrak logo. */
+        .kop.dengan-logo { padding-left: 96px; padding-right: 96px; }
         .kop .logo {
             position: absolute; left: 0; top: 0;
             max-height: 88px; max-width: 88px;
@@ -127,7 +168,7 @@
         <button onclick="window.print()">Cetak / Simpan PDF</button>
     </div>
 
-    <div class="kop">
+    <div class="kop{{ $logo ? ' dengan-logo' : '' }}">
         @if($logo)
             <img class="logo" src="{{ $logo }}" alt="Logo Desa {{ $namaDesa }}">
         @endif

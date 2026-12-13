@@ -20,14 +20,32 @@ export default function Index({ jenisSurat, modeDemo, wargaSaya }) {
     const [pertanyaan, setPertanyaan] = useState('');
     const [tersalin, setTersalin] = useState(false);
 
+    const [gagalSalin, setGagalSalin] = useState(false);
+
     const salinDraf = async () => {
         if (!hasilDraf?.teks) return;
+        setGagalSalin(false);
         try {
-            await navigator.clipboard.writeText(hasilDraf.teks);
+            // Clipboard API hanya tersedia di HTTPS/localhost; di
+            // jaringan lokal HTTP kantor desa ia tidak ada.
+            if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(hasilDraf.teks);
+            } else {
+                const area = document.createElement('textarea');
+                area.value = hasilDraf.teks;
+                area.style.position = 'fixed';
+                area.style.opacity = '0';
+                document.body.appendChild(area);
+                area.select();
+                const berhasil = document.execCommand('copy');
+                document.body.removeChild(area);
+                if (!berhasil) throw new Error('salin gagal');
+            }
             setTersalin(true);
             setTimeout(() => setTersalin(false), 2000);
         } catch {
             setTersalin(false);
+            setGagalSalin(true);
         }
     };
 
@@ -176,6 +194,7 @@ export default function Index({ jenisSurat, modeDemo, wargaSaya }) {
                                     {hasilDraf.teks}
                                 </pre>
                                 {!hasilDraf.galat && (
+                                    <>
                                     <button
                                         type="button"
                                         onClick={salinDraf}
@@ -183,6 +202,13 @@ export default function Index({ jenisSurat, modeDemo, wargaSaya }) {
                                     >
                                         {tersalin ? 'Tersalin' : 'Salin Draf'}
                                     </button>
+                                        {gagalSalin && (
+                                            <span className="ml-2 text-xs text-red-600">
+                                                Gagal menyalin otomatis — blok teks draf lalu salin
+                                                manual (Ctrl+C).
+                                            </span>
+                                        )}
+                                    </>
                                 )}
                             </div>
                         )}

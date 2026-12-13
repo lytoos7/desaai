@@ -12,7 +12,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'desa_id', 'warga_id', 'user_id', 'jenis', 'keperluan', 'keterangan',
-    'nomor_surat', 'status', 'catatan_operator', 'diproses_oleh', 'tanggal_selesai', 'snapshot',
+    'nomor_surat', 'status', 'catatan_operator', 'diproses_oleh', 'tanggal_selesai',
+    // 'snapshot' sengaja TIDAK fillable: hanya server yang menulisnya
+    // lewat forceFill() saat surat selesai (arsip tidak boleh
+    // disuntikkan lewat mass-assignment).
 ])]
 class Surat extends Model
 {

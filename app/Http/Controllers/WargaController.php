@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\LikeAman;
 use App\Http\Requests\WargaRequest;
 use App\Models\User;
 use App\Models\Warga;
@@ -20,11 +21,7 @@ class WargaController extends Controller
             ->where('desa_id', $request->user()->desa_id)
             ->with('user:id,name,email')
             ->when($request->string('cari')->toString(), function ($query, $cari) {
-                $aman = addcslashes($cari, '%_\\');
-                $query->where(function ($q) use ($aman) {
-                    $q->where('nama', 'like', "%{$aman}%")
-                        ->orWhere('nik', 'like', "%{$aman}%");
-                });
+                LikeAman::cari($query, ['nama', 'nik'], $cari);
             })
             ->orderBy('nama')
             ->paginate(15)

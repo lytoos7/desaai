@@ -41,10 +41,13 @@ class AuthTokenController extends Controller
 
         // Token berumur terbatas (90 hari) dengan abilities eksplisit
         // seminimal kebutuhan API saat ini — bukan akses penuh tanpa
-        // batas waktu.
+        // batas waktu. Nama ability memakai notasi titik (bukan ":")
+        // karena titik dua bentrok dengan sintaks parameter
+        // middleware ability:... di routes/api.php; token lama
+        // ber-ability titik dua harus login ulang untuk token baru.
         $token = $user->createToken(
             $data['nama_perangkat'] ?? 'perangkat-api',
-            ['asisten:gunakan', 'profil:baca'],
+            ['asisten.gunakan', 'profil.baca'],
             now()->addDays(90),
         )->plainTextToken;
 

@@ -50,6 +50,13 @@ class RegisteredUserController extends Controller
         // pemilih desa), registrasi DITOLAK dengan pesan jelas —
         // pendaftar tidak boleh diam-diam dimasukkan ke desa pertama.
         $desaAktif = Desa::query()->where('aktif', true)->get();
+        if ($desaAktif->count() === 0) {
+            // Belum ada desa aktif (instalasi belum disiapkan): jangan
+            // masukkan pendaftar ke desa nonaktif mana pun.
+            throw ValidationException::withMessages([
+                'email' => 'Pendaftaran mandiri belum dibuka: belum ada desa aktif pada instansi ini. Silakan hubungi operator desa Anda.',
+            ]);
+        }
         if ($desaAktif->count() > 1) {
             throw ValidationException::withMessages([
                 'email' => 'Pendaftaran mandiri ditutup sementara: instansi ini memuat lebih dari satu desa aktif. Silakan hubungi operator desa Anda untuk dibuatkan akun.',
@@ -60,7 +67,7 @@ class RegisteredUserController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'desa_id' => $desaAktif->first()?->id ?? Desa::query()->first()?->id,
+            'desa_id' => $desaAktif->first()->id,
             'aktif' => false,
         ]);
 

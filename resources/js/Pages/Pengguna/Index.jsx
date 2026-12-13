@@ -74,7 +74,25 @@ function BarisPengguna({ pengguna, daftarRole, bisaUbahPeran, akunSendiri }) {
                 ) : bolehDiubah ? (
                     <button
                         onClick={() =>
-                            patch(route('pengguna.update', pengguna.id), { preserveScroll: true })
+                            patch(route('pengguna.update', pengguna.id), {
+                                preserveScroll: true,
+                                // Server menolak (mis. super admin terakhir):
+                                // kembalikan kontrol ke keadaan server agar
+                                // tampilan tidak berbohong soal status akun.
+                                onSuccess: (page) => {
+                                    if (page.props.flash?.error) {
+                                        setData({
+                                            aktif: !!pengguna.aktif,
+                                            role: pengguna.roles?.[0]?.name || 'warga',
+                                        });
+                                    }
+                                },
+                                onError: () =>
+                                    setData({
+                                        aktif: !!pengguna.aktif,
+                                        role: pengguna.roles?.[0]?.name || 'warga',
+                                    }),
+                            })
                         }
                         disabled={processing}
                         className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
@@ -131,6 +149,7 @@ export default function Index({ penggunas, daftarRole, bisaUbahPeran, cari, stat
                         {[
                             ['', 'Semua'],
                             ['menunggu', 'Menunggu verifikasi'],
+                            ['nonaktif', 'Nonaktif'],
                             ['aktif', 'Aktif'],
                         ].map(([nilai, label]) => (
                             <button

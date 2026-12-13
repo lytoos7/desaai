@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Helpers\LikeAman;
 use App\Http\Requests\UpdatePenggunaRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -30,20 +31,25 @@ class PenggunaController extends Controller
             ->where('desa_id', $aktor->desa_id)
             ->with('roles:id,name')
             ->when($request->string('cari')->toString(), function ($query, $cari) {
-                $aman = addcslashes($cari, '%_\\');
-                $query->where(fn ($q) => $q->where('name', 'like', "%{$aman}%")
-                    ->orWhere('email', 'like', "%{$aman}%"));
+                LikeAman::cari($query, ['name', 'email'], $cari);
             })
             ->when($request->string('status')->toString(), function ($query, $status) {
                 if ($status === 'aktif') {
                     $query->where('aktif', true);
                 } elseif ($status === 'menunggu') {
-                    $query->where('aktif', false);
+                    // Menunggu verifikasi = belum aktif DAN belum pernah
+                    // aktif; akun yang pernah aktif lalu dinonaktifkan
+                    // masuk filter 'nonaktif', bukan antrean verifikasi.
+                    $query->where('aktif', false)->where('pernah_aktif', false);
+                } elseif ($status === 'nonaktif') {
+                    $query->where('aktif', false)->where('pernah_aktif', true);
                 }
             })
-            // Akun menunggu verifikasi (belum aktif) tampil lebih dulu
-            // agar operator langsung melihat antrean persetujuan.
+            // Antrean menunggu verifikasi tampil paling dulu, lalu
+            // akun nonaktif, lalu akun aktif — operator langsung
+            // melihat yang perlu ditindak.
             ->orderBy('aktif')
+            ->orderBy('pernah_aktif')
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString()
