@@ -28,12 +28,11 @@ class SuratController extends Controller
             ->with('warga:id,nama')
             ->when($user->isStafDesa(),
                 fn ($query) => $query->where('desa_id', $user->desa_id),
-                // Warga melihat surat yang ia ajukan sendiri DAN surat atas
-                // data kependudukannya (termasuk yang dibuatkan staf).
-                fn ($query) => $query->where(function ($q) use ($user) {
-                    $q->where('user_id', $user->id)
-                        ->orWhereHas('warga', fn ($w) => $w->where('user_id', $user->id));
-                }))
+                // Warga hanya melihat surat atas data kependudukannya
+                // (tautan warga.user_id) — bukan surat yang kebetulan
+                // ia catat sebagai staf, agar demosi peran tidak
+                // menyisakan akses ke surat warga lain.
+                fn ($query) => $query->whereHas('warga', fn ($w) => $w->where('user_id', $user->id)))
             ->when($request->string('status')->toString(),
                 fn ($query, $status) => $query->where('status', $status))
             ->latest()
@@ -78,9 +77,12 @@ class SuratController extends Controller
         $hasil = Warga::query()
             ->where('desa_id', $request->user()->desa_id)
             ->when($kata !== '', function ($query) use ($kata) {
-                $query->where(function ($q) use ($kata) {
-                    $q->where('nama', 'like', "%{$kata}%")
-                        ->orWhere('nik', 'like', "%{$kata}%");
+                // Escape wildcard LIKE agar "%"/"_" dari pengguna
+                // diperlakukan sebagai karakter biasa.
+                $aman = addcslashes($kata, '%_\\');
+                $query->where(function ($q) use ($aman) {
+                    $q->where('nama', 'like', "%{$aman}%")
+                        ->orWhere('nik', 'like', "%{$aman}%");
                 });
             })
             ->orderBy('nama')
@@ -155,6 +157,15 @@ class SuratController extends Controller
             // Validasi transisi diulang di dalam transaksi terhadap status
             // TERKINI, menutup celah TOCTOU antara validasi FormRequest
             // dan penulisan (dua operator dapat memproses bersamaan).
+            // Status akhir (selesai/ditolak) terkunci penuh: tidak ada
+            // mutasi apa pun lagi — termasuk catatan_operator dan
+            // diproses_oleh — agar arsip surat resmi tidak berubah.
+            if (in_array($terkunci->status, [StatusSurat::SELESAI, StatusSurat::DITOLAK], true)) {
+                throw ValidationException::withMessages([
+                    'status' => "Surat sudah berstatus akhir ({$terkunci->status->label()}) dan tidak dapat diubah lagi.",
+                ]);
+            }
+
             if (! $terkunci->status->bolehPindahKe($status)) {
                 throw ValidationException::withMessages([
                     'status' => "Status tidak dapat diubah dari {$terkunci->status->label()} menjadi {$status->label()}.",
@@ -173,6 +184,12 @@ class SuratController extends Controller
             }
 
             $terkunci->update($data);
+
+            // Bekukan snapshot arsip tepat saat surat selesai: cetakan
+            // sesudah ini tidak mengikuti perubahan data live.
+            if ($status === StatusSurat::SELESAI && empty($terkunci->snapshot)) {
+                $terkunci->forceFill(['snapshot' => $terkunci->buatSnapshot()])->save();
+            }
         });
 
         return back()->with('success', 'Status surat berhasil diperbarui.');
@@ -189,7 +206,7 @@ class SuratController extends Controller
     }
 
     /**
-     * Nomor surat: 470/<urut 3 digit>/<kode jenis>/<bulan romawi>/<tahun>.
+     * Nomor surat: <kode klasifikasi>/<urut 3 digit>/<kode jenis>/<bulan romawi>/<tahun>.
      * Urutan dihitung per desa per tahun berjalan. Baris desa dikunci
      * lebih dulu (di dalam transaksi pemanggil) agar dua penyelesaian
      * surat bersamaan di desa yang sama tidak menghitung urutan yang
@@ -211,7 +228,7 @@ class SuratController extends Controller
             ->count() + 1;
 
         do {
-            $nomor = sprintf('470/%03d/%s/%s/%d', $urut, strtoupper($surat->jenis->value), $bulan, $tahun);
+            $nomor = sprintf('%s/%03d/%s/%s/%d', $surat->jenis->kodeKlasifikasi(), $urut, strtoupper($surat->jenis->value), $bulan, $tahun);
             $urut++;
         } while (Surat::query()
             ->where('desa_id', $surat->desa_id)

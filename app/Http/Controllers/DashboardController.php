@@ -41,12 +41,11 @@ class DashboardController extends Controller
             ]);
         }
 
-        // Surat "milik" warga: yang ia ajukan sendiri ditambah yang
-        // dibuatkan staf atas data kependudukannya.
-        $suratSaya = Surat::query()->where(function ($query) use ($user) {
-            $query->where('user_id', $user->id)
-                ->orWhereHas('warga', fn ($w) => $w->where('user_id', $user->id));
-        });
+        // Surat "milik" warga hanya lewat tautan data kependudukan
+        // (warga.user_id) — sama seperti SuratPolicy — agar mantan
+        // staf yang didemosi tidak tetap melihat surat warga lain.
+        $suratSaya = Surat::query()
+            ->whereHas('warga', fn ($w) => $w->where('user_id', $user->id));
 
         return Inertia::render('Dashboard', [
             'statistik' => [

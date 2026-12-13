@@ -39,7 +39,14 @@ class AuthTokenController extends Controller
             return ApiResponse::error('Akun Anda belum aktif atau telah dinonaktifkan. Silakan hubungi operator desa.', 403);
         }
 
-        $token = $user->createToken($data['nama_perangkat'] ?? 'perangkat-api')->plainTextToken;
+        // Token berumur terbatas (90 hari) dengan abilities eksplisit
+        // seminimal kebutuhan API saat ini — bukan akses penuh tanpa
+        // batas waktu.
+        $token = $user->createToken(
+            $data['nama_perangkat'] ?? 'perangkat-api',
+            ['asisten:gunakan', 'profil:baca'],
+            now()->addDays(90),
+        )->plainTextToken;
 
         return ApiResponse::success([
             'token' => $token,

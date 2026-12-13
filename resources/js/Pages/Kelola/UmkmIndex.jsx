@@ -3,7 +3,11 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import DangerButton from '@/Components/DangerButton';
 import { Head, Link, router } from '@inertiajs/react';
 
+const labelKategori = (kategori) =>
+    (kategori || '-').replace(/_/g, ' ').replace(/\b\w/g, (huruf) => huruf.toUpperCase());
+
 export default function UmkmIndex({ umkms, adalahStaf }) {
+    const judul = adalahStaf ? 'Kelola UMKM' : 'UMKM Saya';
     const hapus = (umkm) => {
         if (confirm(`Hapus UMKM ${umkm.nama_usaha}?`)) {
             router.delete(route('kelola.umkm.destroy', umkm.id));
@@ -11,8 +15,8 @@ export default function UmkmIndex({ umkms, adalahStaf }) {
     };
 
     return (
-        <AuthenticatedLayout header={<h2 className="text-xl font-semibold text-gray-800">Kelola UMKM</h2>}>
-            <Head title="Kelola UMKM" />
+        <AuthenticatedLayout header={<h2 className="text-xl font-semibold text-gray-800">{judul}</h2>}>
+            <Head title={judul} />
             <div className="py-8">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="flex justify-end">
@@ -40,7 +44,7 @@ export default function UmkmIndex({ umkms, adalahStaf }) {
                                     <tr key={umkm.id}>
                                         <td className="px-4 py-3 font-medium text-gray-900">{umkm.nama_usaha}</td>
                                         <td className="px-4 py-3">{umkm.nama_pemilik}</td>
-                                        <td className="px-4 py-3">{umkm.kategori}</td>
+                                        <td className="px-4 py-3">{labelKategori(umkm.kategori)}</td>
                                         <td className="px-4 py-3">{umkm.kontak}</td>
                                         <td className="px-4 py-3">{umkm.aktif ? 'Ya' : 'Tidak'}</td>
                                         <td className="whitespace-nowrap px-4 py-3 text-right">

@@ -38,7 +38,7 @@ class BeritaController extends Controller
             'desa_id' => $user->desa_id,
             'user_id' => $user->id,
             'judul' => $data['judul'],
-            'slug' => $this->buatSlug($data['judul']),
+            'slug' => $this->buatSlug($data['judul'], $user->desa_id),
             'ringkasan' => $data['ringkasan'] ?? null,
             'isi' => $data['isi'],
             'gambar' => $data['gambar'] ?? null,
@@ -81,13 +81,14 @@ class BeritaController extends Controller
         return back()->with('success', 'Berita berhasil dihapus.');
     }
 
-    private function buatSlug(string $judul): string
+    /** Slug unik per desa; tabrakan di desa yang sama diberi akhiran urut. */
+    private function buatSlug(string $judul, ?int $desaId): string
     {
         $dasar = Str::slug($judul) ?: 'berita';
         $slug = $dasar;
         $i = 2;
 
-        while (Berita::query()->where('slug', $slug)->exists()) {
+        while (Berita::query()->where('desa_id', $desaId)->where('slug', $slug)->exists()) {
             $slug = $dasar.'-'.$i++;
         }
 

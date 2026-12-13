@@ -21,7 +21,7 @@ use Inertia\Inertia;
 */
 Route::get('/', [PublicController::class, 'home'])->name('home');
 Route::get('/berita', [PublicController::class, 'beritaIndex'])->name('publik.berita.index');
-Route::get('/berita/{berita:slug}', [PublicController::class, 'beritaShow'])->name('publik.berita.show');
+Route::get('/berita/{slug}', [PublicController::class, 'beritaShow'])->name('publik.berita.show');
 Route::get('/umkm', [PublicController::class, 'umkmIndex'])->name('publik.umkm.index');
 
 /*
@@ -86,12 +86,12 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
     Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
     Route::patch('/pengguna/{pengguna}', [PenggunaController::class, 'update'])->name('pengguna.update');
 
-    // Asisten AI (dibatasi 10 permintaan/menit per pengguna)
+    // Asisten AI (pembatas bersama web+API: 10/menit, 100/hari per pengguna)
     Route::get('/asisten-ai', [AsistenAiController::class, 'index'])->name('asisten.index');
     Route::post('/asisten-ai/draf-surat', [AsistenAiController::class, 'drafSurat'])
-        ->middleware('throttle:10,1')->name('asisten.draf');
+        ->middleware('throttle:asisten-ai')->name('asisten.draf');
     Route::post('/asisten-ai/tanya', [AsistenAiController::class, 'tanya'])
-        ->middleware('throttle:10,1')->name('asisten.tanya');
+        ->middleware('throttle:asisten-ai')->name('asisten.tanya');
 });
 
 require __DIR__.'/auth.php';

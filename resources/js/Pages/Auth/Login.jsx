@@ -84,7 +84,7 @@ export default function Login({ status, canResetPassword }) {
                     {canResetPassword && (
                         <Link
                             href={route('password.request')}
-                            className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                            className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
                         >
                             Lupa kata sandi?
                         </Link>
@@ -94,6 +94,16 @@ export default function Login({ status, canResetPassword }) {
                         Masuk
                     </PrimaryButton>
                 </div>
+
+                <p className="mt-4 text-center text-sm text-gray-600">
+                    Belum punya akun?{' '}
+                    <Link
+                        href={route('register')}
+                        className="font-medium text-emerald-700 underline hover:text-emerald-900"
+                    >
+                        Daftar
+                    </Link>
+                </p>
             </form>
         </GuestLayout>
     );

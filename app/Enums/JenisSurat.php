@@ -26,6 +26,21 @@ enum JenisSurat: string
     }
 
     /**
+     * Kode klasifikasi arsip surat (pola tata naskah desa). Peta ini
+     * adalah bawaan yang masuk akal — desa dapat mengubahnya di sini
+     * mengikuti pedoman kearsipan kabupaten masing-masing.
+     */
+    public function kodeKlasifikasi(): string
+    {
+        return match ($this) {
+            self::DOMISILI, self::PENGANTAR_KTP, self::PENGANTAR_KK => '470',
+            self::TIDAK_MAMPU => '460',
+            self::USAHA => '510',
+            self::KELAHIRAN, self::KEMATIAN => '474',
+        };
+    }
+
+    /**
      * @return array<int, string>
      */
     public static function values(): array

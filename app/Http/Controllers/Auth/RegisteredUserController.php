@@ -44,11 +44,23 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
+        // Satu instansi melayani satu desa. Bila basis data ternyata
+        // memuat lebih dari satu desa aktif (skema memang siap
+        // multi-desa, tetapi penempatan pendaftar belum punya
+        // pemilih desa), registrasi DITOLAK dengan pesan jelas —
+        // pendaftar tidak boleh diam-diam dimasukkan ke desa pertama.
+        $desaAktif = Desa::query()->where('aktif', true)->get();
+        if ($desaAktif->count() > 1) {
+            throw ValidationException::withMessages([
+                'email' => 'Pendaftaran mandiri ditutup sementara: instansi ini memuat lebih dari satu desa aktif. Silakan hubungi operator desa Anda untuk dibuatkan akun.',
+            ]);
+        }
+
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'desa_id' => Desa::query()->where('aktif', true)->first()?->id ?? Desa::query()->first()?->id,
+            'desa_id' => $desaAktif->first()?->id ?? Desa::query()->first()?->id,
             'aktif' => false,
         ]);
 

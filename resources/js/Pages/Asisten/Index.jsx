@@ -18,6 +18,19 @@ export default function Index({ jenisSurat, modeDemo, wargaSaya }) {
     const [memuatDraf, setMemuatDraf] = useState(false);
 
     const [pertanyaan, setPertanyaan] = useState('');
+    const [tersalin, setTersalin] = useState(false);
+
+    const salinDraf = async () => {
+        if (!hasilDraf?.teks) return;
+        try {
+            await navigator.clipboard.writeText(hasilDraf.teks);
+            setTersalin(true);
+            setTimeout(() => setTersalin(false), 2000);
+        } catch {
+            setTersalin(false);
+        }
+    };
+
     const [jawaban, setJawaban] = useState(null);
     const [memuatJawab, setMemuatJawab] = useState(false);
 
@@ -162,6 +175,15 @@ export default function Index({ jenisSurat, modeDemo, wargaSaya }) {
                                 >
                                     {hasilDraf.teks}
                                 </pre>
+                                {!hasilDraf.galat && (
+                                    <button
+                                        type="button"
+                                        onClick={salinDraf}
+                                        className="mt-3 rounded-md border border-emerald-600 px-3 py-1.5 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+                                    >
+                                        {tersalin ? 'Tersalin' : 'Salin Draf'}
+                                    </button>
+                                )}
                             </div>
                         )}
                     </div>

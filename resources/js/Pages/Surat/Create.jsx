@@ -3,7 +3,7 @@ import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import axios from 'axios';
 import { useEffect, useRef, useState } from 'react';
 
@@ -110,7 +110,6 @@ function PencariWarga({ onPilih, error }) {
 }
 
 export default function Create({ jenisSurat, adalahStaf, wargaSaya }) {
-    const flash = usePage().props.flash;
     const { data, setData, post, processing, errors } = useForm({
         jenis: 'domisili',
         keperluan: '',
@@ -128,9 +127,6 @@ export default function Create({ jenisSurat, adalahStaf, wargaSaya }) {
                             Akun Anda belum terhubung dengan data kependudukan, sehingga pengajuan akan ditolak
                             sistem. Silakan hubungi operator desa untuk menghubungkan akun Anda terlebih dahulu.
                         </div>
-                    )}
-                    {flash?.error && (
-                        <div className="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">{flash.error}</div>
                     )}
                     <form
                         onSubmit={(e) => {
@@ -192,7 +188,7 @@ export default function Create({ jenisSurat, adalahStaf, wargaSaya }) {
                         </div>
 
                         <div className="flex items-center gap-3">
-                            <PrimaryButton disabled={processing}>Kirim Pengajuan</PrimaryButton>
+                            <PrimaryButton disabled={processing || (!adalahStaf && !wargaSaya)}>Kirim Pengajuan</PrimaryButton>
                             <Link href={route('surat.index')} className="text-sm text-gray-600 hover:underline">
                                 Batal
                             </Link>

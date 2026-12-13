@@ -66,10 +66,15 @@ class PublicController extends Controller
         ]);
     }
 
-    public function beritaShow(Berita $berita): Response
+    public function beritaShow(string $slug): Response
     {
-        // Berita milik desa lain tidak boleh tampil di situs desa ini.
-        abort_if($berita->desa_id !== $this->desa()?->id, 404);
+        // Slug unik per desa: cari berita milik desa instansi ini,
+        // bukan sekadar slug pertama yang cocok di basis data.
+        $berita = Berita::query()
+            ->where('desa_id', $this->desa()?->id)
+            ->where('slug', $slug)
+            ->first();
+        abort_if($berita === null, 404);
         abort_if($berita->diterbitkan_pada === null || $berita->diterbitkan_pada->isFuture(), 404);
 
         return Inertia::render('Public/BeritaShow', [

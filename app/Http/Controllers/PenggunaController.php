@@ -29,7 +29,21 @@ class PenggunaController extends Controller
         $penggunas = User::query()
             ->where('desa_id', $aktor->desa_id)
             ->with('roles:id,name')
-            ->orderByDesc('aktif')
+            ->when($request->string('cari')->toString(), function ($query, $cari) {
+                $aman = addcslashes($cari, '%_\\');
+                $query->where(fn ($q) => $q->where('name', 'like', "%{$aman}%")
+                    ->orWhere('email', 'like', "%{$aman}%"));
+            })
+            ->when($request->string('status')->toString(), function ($query, $status) {
+                if ($status === 'aktif') {
+                    $query->where('aktif', true);
+                } elseif ($status === 'menunggu') {
+                    $query->where('aktif', false);
+                }
+            })
+            // Akun menunggu verifikasi (belum aktif) tampil lebih dulu
+            // agar operator langsung melihat antrean persetujuan.
+            ->orderBy('aktif')
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString()
@@ -50,6 +64,8 @@ class PenggunaController extends Controller
 
         return Inertia::render('Pengguna/Index', [
             'penggunas' => $penggunas,
+            'cari' => $request->string('cari')->toString(),
+            'statusFilter' => $request->string('status')->toString(),
             'daftarRole' => $daftarRole,
             // Operator hanya boleh mengaktifkan/menonaktifkan akun warga,
             // tidak mengubah peran.
@@ -59,7 +75,23 @@ class PenggunaController extends Controller
 
     public function update(UpdatePenggunaRequest $request, User $pengguna): RedirectResponse
     {
-        $pengguna->update(['aktif' => $request->boolean('aktif')]);
+        // Super_admin aktif terakhir tidak boleh dinonaktifkan atau
+        // diturunkan perannya — instansi akan kehilangan pengelola
+        // tertinggi tanpa jalan masuk kembali.
+        if ($pengguna->hasRole(UserRole::SUPER_ADMIN->value) && $pengguna->aktif) {
+            $jumlahSuperAdminAktif = User::role(UserRole::SUPER_ADMIN->value)
+                ->where('aktif', true)->count();
+            $diturunkan = $request->user()->isAdminDesa()
+                && $request->validated('role') !== UserRole::SUPER_ADMIN->value;
+            if ($jumlahSuperAdminAktif <= 1 && (! $request->boolean('aktif') || $diturunkan)) {
+                return back()->with('error', 'Super admin aktif terakhir tidak dapat dinonaktifkan atau diturunkan perannya.');
+            }
+        }
+
+        $pengguna->update([
+            'aktif' => $request->boolean('aktif'),
+            'pernah_aktif' => $pengguna->pernah_aktif || $request->boolean('aktif'),
+        ]);
 
         // Penonaktifan harus menghentikan akses API seketika: cabut
         // semua token Sanctum milik akun target, jangan hanya

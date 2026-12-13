@@ -28,6 +28,7 @@ class UpdateProfilDesaRequest extends FormRequest
             'website' => ['nullable', 'url:http,https', 'max:255'],
             'logo' => ['nullable', 'url:http,https', 'max:255'],
             'nama_kepala_desa' => ['nullable', 'string', 'max:255'],
+            'nip_kepala_desa' => ['nullable', 'string', 'max:50'],
             'deskripsi' => ['nullable', 'string', 'max:5000'],
         ];
     }

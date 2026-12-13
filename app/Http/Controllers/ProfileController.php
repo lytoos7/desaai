@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -46,6 +47,15 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        // Super_admin aktif terakhir tidak boleh menghapus akunnya
+        // sendiri — instansi akan kehilangan pengelola tertinggi.
+        if ($user->hasRole(\App\Enums\UserRole::SUPER_ADMIN->value) && $user->aktif
+            && User::role(\App\Enums\UserRole::SUPER_ADMIN->value)->where('aktif', true)->count() <= 1) {
+            return back()->withErrors([
+                'password' => 'Anda adalah super admin aktif terakhir; akun ini tidak dapat dihapus. Tetapkan super admin lain terlebih dahulu.',
+            ]);
+        }
 
         Auth::logout();
 

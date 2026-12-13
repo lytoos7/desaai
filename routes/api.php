@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Route;
 
 // Penerbitan token: publik, dibatasi percobaan login.
 Route::post('/login', [AuthTokenController::class, 'store'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:api-login')
     ->name('api.login');
 
 // Rute terproteksi: wajib token Sanctum DAN akun berstatus aktif
@@ -30,7 +30,7 @@ Route::middleware(['auth:sanctum', 'akun.aktif'])->group(function () {
     });
 
     Route::post('/asisten/draf-surat', [AsistenAiController::class, 'drafSurat'])
-        ->middleware('throttle:10,1');
+        ->middleware('throttle:asisten-ai');
     Route::post('/asisten/tanya', [AsistenAiController::class, 'tanya'])
-        ->middleware('throttle:10,1');
+        ->middleware('throttle:asisten-ai');
 });

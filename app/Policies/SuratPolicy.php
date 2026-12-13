@@ -19,10 +19,13 @@ class SuratPolicy
             return $user->desa_id === $surat->desa_id;
         }
 
-        // Warga: surat yang ia ajukan sendiri, atau surat atas data
-        // kependudukannya (termasuk yang dibuatkan oleh staf).
-        return $surat->user_id === $user->id
-            || ($surat->warga !== null && $surat->warga->user_id === $user->id);
+        // Warga HANYA lewat tautan data kependudukannya
+        // (warga.user_id). surats.user_id adalah pencatat entri —
+        // bisa staf yang membantu — dan TIDAK memberi hak akses:
+        // operator yang didemosi menjadi warga tidak boleh tetap
+        // membuka/mencetak surat yang dulu ia buatkan untuk orang lain,
+        // dan akun yang tautannya dicabut kehilangan akses seketika.
+        return $surat->warga !== null && $surat->warga->user_id === $user->id;
     }
 
     public function create(User $user): bool

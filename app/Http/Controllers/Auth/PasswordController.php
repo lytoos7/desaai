@@ -24,6 +24,10 @@ class PasswordController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        // Ganti sandi = cabut semua token API lama: perangkat yang
+        // mungkin sudah tidak dipercaya tidak boleh tetap masuk.
+        $request->user()->tokens()->delete();
+
         return back();
     }
 }

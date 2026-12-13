@@ -20,9 +20,10 @@ class WargaController extends Controller
             ->where('desa_id', $request->user()->desa_id)
             ->with('user:id,name,email')
             ->when($request->string('cari')->toString(), function ($query, $cari) {
-                $query->where(function ($q) use ($cari) {
-                    $q->where('nama', 'like', "%{$cari}%")
-                        ->orWhere('nik', 'like', "%{$cari}%");
+                $aman = addcslashes($cari, '%_\\');
+                $query->where(function ($q) use ($aman) {
+                    $q->where('nama', 'like', "%{$aman}%")
+                        ->orWhere('nik', 'like', "%{$aman}%");
                 });
             })
             ->orderBy('nama')

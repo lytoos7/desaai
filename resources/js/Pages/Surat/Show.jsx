@@ -32,7 +32,7 @@ export default function Show({ surat, adalahStaf, transisiStatus = [] }) {
                                 <h3 className="text-lg font-semibold text-gray-900">{LABEL_JENIS[surat.jenis] || surat.jenis}</h3>
                                 <p className="text-sm text-gray-500">
                                     Diajukan {new Date(surat.created_at).toLocaleDateString('id-ID')} oleh{' '}
-                                    {surat.pengaju?.name}
+                                    {surat.pengaju?.name || 'Akun terhapus'}
                                 </p>
                             </div>
                             <span className="rounded bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700">

@@ -3,6 +3,8 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link } from '@inertiajs/react';
 
 const LABEL_STATUS = { baru: 'Baru', diproses: 'Diproses', selesai: 'Selesai', ditolak: 'Ditolak' };
+const labelKategori = (kategori) =>
+    (kategori || '-').replace(/_/g, ' ').replace(/\b\w/g, (huruf) => huruf.toUpperCase());
 
 export default function Index({ pengaduans, adalahStaf }) {
     return (
@@ -29,7 +31,7 @@ export default function Index({ pengaduans, adalahStaf }) {
                                     <div>
                                         <h3 className="font-semibold text-gray-900">{pengaduan.judul}</h3>
                                         <p className="text-sm text-gray-500">
-                                            {pengaduan.kategori}
+                                            {labelKategori(pengaduan.kategori)}
                                             {adalahStaf && pengaduan.pelapor ? ` • oleh ${pengaduan.pelapor.name}` : ''} •{' '}
                                             {new Date(pengaduan.created_at).toLocaleDateString('id-ID')}
                                         </p>

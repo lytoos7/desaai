@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'kode_desa', 'nama_desa', 'kecamatan', 'kabupaten', 'provinsi', 'kode_pos',
-    'alamat', 'telepon', 'email', 'website', 'logo', 'nama_kepala_desa',
+    'alamat', 'telepon', 'email', 'website', 'logo', 'nama_kepala_desa', 'nip_kepala_desa',
     'deskripsi', 'aktif',
 ])]
 class Desa extends Model

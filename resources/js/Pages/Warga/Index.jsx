@@ -5,6 +5,8 @@ import TextInput from '@/Components/TextInput';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
+const LABEL_STATUS = { aktif: 'Aktif', pindah: 'Pindah', meninggal: 'Meninggal' };
+
 export default function Index({ wargas, cari }) {
     const [kata, setKata] = useState(cari || '');
 
@@ -65,7 +67,7 @@ export default function Index({ wargas, cari }) {
                                             {warga.rt}/{warga.rw}
                                         </td>
                                         <td className="px-4 py-3">{warga.pekerjaan || '-'}</td>
-                                        <td className="px-4 py-3">{warga.status}</td>
+                                        <td className="px-4 py-3">{LABEL_STATUS[warga.status] || warga.status}</td>
                                         <td className="px-4 py-3">
                                             {warga.user ? (
                                                 <span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">

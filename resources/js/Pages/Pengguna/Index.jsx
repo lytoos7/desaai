@@ -1,6 +1,8 @@
 import Pagination from '@/Components/Pagination';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import TextInput from '@/Components/TextInput';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
 function BarisPengguna({ pengguna, daftarRole, bisaUbahPeran, akunSendiri }) {
     const { data, setData, patch, processing, errors } = useForm({
@@ -62,7 +64,7 @@ function BarisPengguna({ pengguna, daftarRole, bisaUbahPeran, akunSendiri }) {
                         disabled={!bolehDiubah}
                         className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 disabled:opacity-50"
                     />
-                    {data.aktif ? 'Aktif' : 'Menunggu verifikasi'}
+                    {data.aktif ? 'Aktif' : pengguna.pernah_aktif ? 'Nonaktif' : 'Menunggu verifikasi'}
                 </label>
                 {errors.aktif && <p className="mt-1 text-xs text-red-600">{errors.aktif}</p>}
             </td>
@@ -87,8 +89,17 @@ function BarisPengguna({ pengguna, daftarRole, bisaUbahPeran, akunSendiri }) {
     );
 }
 
-export default function Index({ penggunas, daftarRole, bisaUbahPeran }) {
+export default function Index({ penggunas, daftarRole, bisaUbahPeran, cari, statusFilter }) {
     const akunSaya = usePage().props.auth.user;
+    const [kata, setKata] = useState(cari || '');
+
+    const terapkan = (status) => {
+        router.get(
+            route('pengguna.index'),
+            { cari: kata || undefined, status: status || undefined },
+            { preserveState: true },
+        );
+    };
 
     return (
         <AuthenticatedLayout header={<h2 className="text-xl font-semibold text-gray-800">Pengguna</h2>}>
@@ -102,6 +113,36 @@ export default function Index({ penggunas, daftarRole, bisaUbahPeran }) {
                         {!bisaUbahPeran &&
                             ' Sebagai operator, Anda hanya dapat mengaktifkan/menonaktifkan akun warga — perubahan peran dilakukan oleh Admin Desa.'}
                     </p>
+                    <form
+                        className="mt-4 flex flex-wrap items-center gap-2"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            terapkan(statusFilter);
+                        }}
+                    >
+                        <TextInput
+                            value={kata}
+                            onChange={(e) => setKata(e.target.value)}
+                            placeholder="Cari nama atau email…"
+                        />
+                        <button className="rounded-md bg-gray-800 px-3 py-2 text-sm font-medium text-white">
+                            Cari
+                        </button>
+                        {[
+                            ['', 'Semua'],
+                            ['menunggu', 'Menunggu verifikasi'],
+                            ['aktif', 'Aktif'],
+                        ].map(([nilai, label]) => (
+                            <button
+                                key={nilai || 'semua'}
+                                type="button"
+                                onClick={() => terapkan(nilai)}
+                                className={`rounded-md px-3 py-1.5 text-sm font-medium ${(statusFilter || '') === nilai ? 'bg-emerald-600 text-white' : 'bg-white text-gray-700'}`}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </form>
                     <div className="mt-4 overflow-x-auto rounded-lg bg-white shadow-sm">
                         <table className="min-w-full divide-y text-sm">
                             <thead className="bg-gray-50 text-left text-gray-500">

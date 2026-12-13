@@ -82,7 +82,7 @@ export default function Index({ surats, statusFilter, adalahStaf }) {
                                 ))}
                                 {surats.data.length === 0 && (
                                     <tr>
-                                        <td colSpan="6" className="px-4 py-6 text-center text-gray-500">
+                                        <td colSpan={adalahStaf ? 6 : 5} className="px-4 py-6 text-center text-gray-500">
                                             Belum ada pengajuan surat.
                                         </td>
                                     </tr>

@@ -12,7 +12,7 @@ Satu lisensi berlaku untuk satu pembeli dan satu desa/deployment. Lihat [LICENSE
 - **Pengaduan Warga** — warga mengirim pengaduan berkategori, operator menanggapi dan mengubah statusnya; warga memantau pengaduannya sendiri.
 - **Direktori UMKM** — warga mendaftarkan usahanya; usaha baru berstatus menunggu moderasi dan tampil di halaman publik setelah diaktifkan staf desa.
 - **Berita Desa** — staf menulis dan menerbitkan berita/pengumuman desa.
-- **Asisten AI** — (1) *Asisten Surat*: menyusun draf isi surat dari data terstruktur; (2) *Tanya Info Layanan*: menjawab pertanyaan layanan berdasarkan konteks data desa. Provider-agnostic lewat endpoint chat-completions yang diatur `.env`; **tanpa API key, asisten berjalan dalam Mode Demo** berbasis templat lokal dan selalu dilabeli jelas sebagai demo; bila provider gagal dihubungi, asisten jatuh ke **Mode Fallback** (templat lokal) dengan label yang berbeda. **Privasi:** NIK tidak pernah dikirim mentah ke provider AI — NIK diganti placeholder `[NIK]` di prompt dan diisi kembali secara lokal di server (lihat bagian Konfigurasi).
+- **Asisten AI** — (1) *Asisten Surat*: menyusun draf isi surat dari data terstruktur; (2) *Tanya Info Layanan*: menjawab pertanyaan layanan berdasarkan konteks data desa. Provider-agnostic lewat endpoint chat-completions yang diatur `.env`; **tanpa API key, asisten berjalan dalam Mode Demo** berbasis templat lokal dan selalu dilabeli jelas sebagai demo; bila provider gagal dihubungi, asisten jatuh ke **Mode Fallback** (templat lokal) dengan label yang berbeda. **Privasi:** NIK tidak pernah dikirim mentah ke provider AI — NIK diganti placeholder `[NIK-PEMOHON]` di prompt dan diisi kembali secara lokal di server (lihat bagian Konfigurasi).
 - **Dashboard per peran** — statistik untuk staf (total warga, surat per status, pengaduan terbuka, akun menunggu verifikasi) dan ringkasan pribadi untuk warga.
 - **Manajemen pengguna** — admin desa mengaktifkan akun pendaftar baru dan mengatur peran pengguna; operator desa dapat mengaktifkan/menonaktifkan akun warga (tanpa mengubah peran). Akun `super_admin` hanya dapat dikelola oleh `super_admin`, dan pengelolaan akun selalu terbatas pada desa yang sama.
 
@@ -35,7 +35,7 @@ Hak "staf desa" (mengelola data warga, memproses surat, menanggapi pengaduan, me
 
 ## Alur Akun Warga
 
-1. Warga mendaftar lewat halaman **Daftar** — akun otomatis berperan `warga` pada desa yang terpasang dan berstatus **tidak aktif**.
+1. Warga mendaftar lewat halaman **Daftar** — akun otomatis berperan `warga` pada desa yang terpasang dan berstatus **tidak aktif** (menunggu verifikasi).
 2. Operator/admin membuka menu **Pengguna**, memeriksa pendaftar, lalu mengaktifkan akunnya (operator hanya dapat mengaktifkan/menonaktifkan akun warga; perubahan peran hanya oleh admin).
 3. Akun yang belum aktif hanya dapat membuka halaman "Menunggu Verifikasi" (ditegakkan middleware `akun.aktif`; pada API, akun nonaktif ditolak dengan respons JSON 403).
 4. Agar warga dapat mengajukan surat atas namanya, operator/staf menghubungkan akun warga dengan data kependudukannya lewat kolom **Akun Pengguna Terhubung** pada formulir **Data Warga** (hubungan 1-ke-1, hanya akun dari desa yang sama). Surat yang dibuatkan staf atas nama warga tetap terlihat dan dapat dicetak oleh warga yang bersangkutan.
@@ -97,8 +97,8 @@ AI_TIMEOUT=20
 - Endpoint harus kompatibel format *chat completions* OpenAI (mis. OpenRouter, atau endpoint kompatibel Gemini).
 - Kosongkan `AI_API_KEY` untuk **Mode Demo**: jawaban dibuat dari templat lokal dan selalu dilabeli "Mode Demo".
 - Bila provider gagal dihubungi/timeout, asisten otomatis jatuh ke templat lokal yang sama, tetapi dilabeli **"Mode Fallback"** agar tidak tertukar dengan Mode Demo.
-- **Privasi data (UU PDP):** sebelum prompt dikirim ke provider, NIK warga diganti placeholder `[NIK]`; nilai NIK asli hanya diisi kembali secara lokal pada jawaban di server desa dan tidak pernah meninggalkan server dalam keadaan mentah.
-- Pemanggilan AI dibatasi 10 permintaan per menit per pengguna.
+- **Privasi data (UU PDP):** sebelum prompt dikirim ke provider, NIK warga diganti placeholder `[NIK-PEMOHON]`; nilai NIK asli hanya diisi kembali secara lokal pada jawaban di server desa dan tidak pernah meninggalkan server dalam keadaan mentah.
+- Pemanggilan AI dibatasi satu ember bersama web+API: 10 permintaan per menit dan 100 per hari per pengguna. NIK berpemisah spasi/strip/titik ikut tersamar, dan hanya NIK pemohon yang dipulihkan lokal.
 
 ### Produksi
 
@@ -114,7 +114,7 @@ Endpoint JSON tersedia untuk integrasi, diamankan token Sanctum:
 - `POST /api/asisten/draf-surat` — draf surat (respons `ApiResponse`).
 - `POST /api/asisten/tanya` — tanya info layanan.
 
-Semua rute API (selain `/api/login`) mewajibkan token Sanctum **dan** akun berstatus aktif: token milik akun yang kemudian dinonaktifkan akan ditolak dengan JSON 403 oleh middleware `akun.aktif`, dan seluruh token akun tersebut dicabut dari basis data pada saat penonaktifan. Token API juga **kedaluwarsa 7 hari** sejak diterbitkan (diatur lewat `expiration` di `config/sanctum.php`); setelah itu pengguna cukup login ulang lewat `POST /api/login`.
+Semua rute API (selain `/api/login`) mewajibkan token Sanctum **dan** akun berstatus aktif: token milik akun yang kemudian dinonaktifkan akan ditolak dengan JSON 403 oleh middleware `akun.aktif`, dan seluruh token akun tersebut dicabut dari basis data pada saat penonaktifan. Token API **kedaluwarsa 90 hari** sejak diterbitkan (expiresAt per token + `expiration` di `config/sanctum.php`) dengan abilities terbatas (`asisten:gunakan`, `profil:baca`); mengganti/mereset kata sandi mencabut semua token lama. Setelah kedaluwarsa pengguna cukup login ulang lewat `POST /api/login`.
 
 ## Pengujian
 
@@ -126,7 +126,7 @@ Cakupan tes fitur: registrasi & role default warga, penahanan akun nonaktif, RBA
 
 ## Batasan Jujur
 
-- Satu instalasi melayani **satu desa**. Seluruh data domain membawa `desa_id` sebagai fondasi, tetapi fitur multi-desa/tenant belum diaktifkan.
+- Satu instansi melayani **satu desa**; skema basis data siap multi-desa (`desa_id` di seluruh data domain), tetapi tenant routing/pemilih desa belum diaktifkan. Bila basis data memuat lebih dari satu desa aktif, pendaftaran mandiri ditolak dengan pesan jelas (pendaftar tidak dimasukkan diam-diam ke desa pertama) dan situs publik menampilkan desa aktif pertama.
 - Pencetakan surat menggunakan dialog print browser (Simpan sebagai PDF); belum ada generator PDF server-side.
 - Peran `rt`, `rw`, `petani`, `nelayan`, `umkm` saat ini adalah label peran dengan hak setara warga aktif (kecuali pengelolaan UMKM milik sendiri); belum ada hak khusus per peran tersebut.
 - Asisten AI bergantung pada provider eksternal bila `AI_API_KEY` diisi; kualitas jawaban mengikuti model yang dipilih pembeli.

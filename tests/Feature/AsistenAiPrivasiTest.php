@@ -40,7 +40,7 @@ class AsistenAiPrivasiTest extends TestCase
         Http::fake([
             '*' => Http::response([
                 'choices' => [[
-                    'message' => ['content' => 'Yang bersangkutan dengan NIK [NIK] adalah benar warga desa kami.'],
+                    'message' => ['content' => 'Yang bersangkutan dengan NIK [NIK-PEMOHON] adalah benar warga desa kami.'],
                 ]],
             ], 200),
         ]);
@@ -66,7 +66,7 @@ class AsistenAiPrivasiTest extends TestCase
             $body = json_encode($request->data());
 
             return ! str_contains($body, self::NIK)
-                && str_contains($body, '[NIK]');
+                && str_contains($body, '[NIK-PEMOHON]');
         });
     }
 

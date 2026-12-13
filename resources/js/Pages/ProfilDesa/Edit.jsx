@@ -18,6 +18,7 @@ export default function Edit({ desa }) {
         website: desa.website || '',
         logo: desa.logo || '',
         nama_kepala_desa: desa.nama_kepala_desa || '',
+        nip_kepala_desa: desa.nip_kepala_desa || '',
         deskripsi: desa.deskripsi || '',
     });
 
@@ -48,6 +49,7 @@ export default function Edit({ desa }) {
                     >
                         {field('nama_desa', 'Nama Desa')}
                         {field('nama_kepala_desa', 'Nama Kepala Desa')}
+                        {field('nip_kepala_desa', 'NIP Kepala Desa (opsional)')}
                         {field('kecamatan', 'Kecamatan')}
                         {field('kabupaten', 'Kabupaten')}
                         {field('provinsi', 'Provinsi')}
